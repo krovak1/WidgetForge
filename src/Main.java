@@ -25,7 +25,7 @@ public class Main extends Activity{
  boolean valid=false;for(int a:Tiles.ids(this))if(id==a)valid=true;
  if(!valid&&!config)id=0;
  if(config)setResult(RESULT_CANCELED);
- type=d.getInt("type"+id,4);mode=Forge.widgetMode(d,id);tab=d.getInt("start",0);sort=d.getInt("sort",0);if(b!=null){tab=b.getInt("tab",tab);type=b.getInt("type",type);mode=b.getInt("mode",mode);day=b.getInt("day",6);}
+ type=id==0?4:Tiles.type(this,id);mix=d.getString("mix"+id,"");mode=Forge.widgetMode(d,id);tab=d.getInt("start",0);sort=d.getInt("sort",0);if(b!=null){mix=b.getString("mix",mix);tab=b.getInt("tab",tab);type=b.getInt("type",type);mode=b.getInt("mode",mode);day=b.getInt("day",6);}
  scroll=new ScrollView(this);scroll.setBackgroundColor(0xff0a111d);
  box=new LinearLayout(this);box.setOrientation(1);scroll.addView(box);
  android.view.View.OnApplyWindowInsetsListener insets=(v,in)->{android.graphics.Insets a=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(a.left,a.top,a.right,a.bottom);return in;};
@@ -45,9 +45,27 @@ public class Main extends Activity{
  GradientDrawable bg=new GradientDrawable();bg.setColor(primary?palette.accent:palette.surface);bg.setCornerRadius(dp(14));v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffffff),bg,null));v.setOnClickListener(a->action.run());
  }
  void open(Intent intent){try{startActivity(intent);}catch(Exception e){Toast.makeText(this,"Tato volba není v telefonu dostupná.",1).show();}}
+ String mix="";
+ int previewSize=1;
+ void custom(){
+    ArrayList<Integer> available=new ArrayList<>();
+    for(int i=0;i<names.length;i++)if(i!=4&&i!=5)available.add(i);
+    for(int i=40;i<=45;i++)available.add(i);
+    ArrayList<Integer> chosen=new ArrayList<>();
+    for(int i:Boards.metrics(119,mix))chosen.add(i);
+    String[] items=new String[available.size()];boolean[] checked=new boolean[items.length];
+    for(int j=0;j<items.length;j++){items[j]=Tiles.metricName(available.get(j));checked[j]=chosen.contains(available.get(j));}
+    dialogBuilder().setTitle("Vyber 2 až 8 údajů").setMultiChoiceItems(items,checked,(a,j,on)->{
+        Integer item=available.get(j);if(on)chosen.add(item);else chosen.remove(item);
+    }).setPositiveButton("Použít",(a,j)->{
+        if(chosen.size()<2||chosen.size()>8){notice("Zvol 2 až 8 údajů.");return;}
+        mix=android.text.TextUtils.join(",",chosen);type=119;show();
+    }).setNegativeButton("Zrušit",null).show();
+ }
  void preview(int k,int height){
  int w=Math.max(130,(getResources().getConfiguration().screenWidthDp-36));
- Tiles.Card a=new Tiles.Card(this,k,w,height,mode);
+ if(previewSize==0){w=134;height=60;}else if(previewSize==2)height=262;else w=Math.min(w,240);
+ Tiles.Card a=new Tiles.Card(this,k,w,height,mode,mix,360000);
  ImageView v=new ImageView(this);v.setImageBitmap(a.bitmap);v.setContentDescription(a.desc);add(v,dp(height));
  }
  void select(String title,String[] choices,android.content.DialogInterface.OnClickListener f){dialogBuilder().setTitle(title).setItems(choices,f).show();}
@@ -56,11 +74,15 @@ public class Main extends Activity{
  header();
  if(privacy){text("Soukromí",28,white);policy();return;}
  if(id!=0){
- text("Vzhled widgetu",29,white);preview(type,164);
- button("Obsah   ·   "+names[type]+"    ▾",false,()->select("Co zobrazit",names,(a,n)->{type=n;show();}));
+ text("Vzhled widgetu",26,white);
+ segments(new String[]{"2 × 1","3 × 2","5 × 4"},previewSize,n->{previewSize=n;show();});
+ preview(type,124);
+ button("Obsah   ·   "+Boards.title(type,names)+"    ▾",false,()->select("Sestavy",Boards.titles,(a,n)->{type=100+n;show();}));
+ if(type==119)button("Vybrat vlastní údaje",false,this::custom);
+ button("Jednotlivý ukazatel",false,()->select("Ukazatel",names,(a,n)->{type=n;show();}));
  button("Motiv   ·   "+(mode==7?"Jako aplikace":Forge.names[mode])+"   ▾",false,()->select("Motiv widgetu",new String[]{"Tmavý","Světlý","Mušle","Retro","Jantar","Neon","Podle systému","Jako aplikace"},(a,n)->{mode=n;show();}));
  button(config?"Přidat na plochu":"Uložit změny",true,()->{
- d.edit().putInt("type"+id,type).putInt("mode"+id,mode).apply();Tiles.update(this,id);Refresh.schedule(this);
+ d.edit().putInt("type"+id,type).putString("mix"+id,mix).putInt("mode"+id,mode).apply();Tiles.update(this,id);Refresh.schedule(this);Refresh.now(this);
  setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish();});
  text("Velikost od 2 × 1 do 5 × 4 upravíš podržením widgetu na ploše. Na nejmenší kartě Zdraví se zobrazí kroky a tep.",14,muted);
  if(!config)button("Otevřít přehled",false,()->{startActivity(new Intent(this,Main.class));finish();});
@@ -90,7 +112,7 @@ public class Main extends Activity{
  text("Widgety",21,white);
  AppWidgetManager manager=AppWidgetManager.getInstance(this);
  if(manager.isRequestPinAppWidgetSupported())button("＋   Přidat widget na plochu",true,()->{
-    if(!manager.requestPinAppWidget(new ComponentName(this,Tiles.class),null,null))notice("Přidej widget podržením plochy.");
+    select("Přidat widget",Boards.titles,(a,n)->{if(!manager.requestPinAppWidget(new ComponentName(this,Tiles.providers[n]),null,null))notice("Přidej widget podržením plochy.");});
  });
  text("Podrž plochu a vyber Widgety → WidgetForge. Přidej více karet a měň jejich velikost. Klepnutím na widget změníš obsah i motiv.",14,muted);
  policy();}scroll.post(()->scroll.scrollTo(0,pos));
@@ -321,7 +343,7 @@ public class Main extends Activity{
  boolean compact;
  int mode;
  protected void onSaveInstanceState(Bundle b){
-    super.onSaveInstanceState(b);b.putInt("tab",tab);b.putInt("mode",mode);b.putInt("type",type);b.putInt("day",day);
+    super.onSaveInstanceState(b);b.putString("mix",mix);b.putInt("tab",tab);b.putInt("mode",mode);b.putInt("type",type);b.putInt("day",day);
  }
  AlertDialog.Builder dialogBuilder(){
     return new AlertDialog.Builder(this,palette.light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert);

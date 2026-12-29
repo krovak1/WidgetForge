@@ -1,1 +1,7 @@
-<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="180dp" android:minHeight="110dp" android:targetCellWidth="3" android:targetCellHeight="2" android:minResizeWidth="90dp" android:minResizeHeight="40dp" android:maxResizeWidth="420dp" android:maxResizeHeight="400dp" android:resizeMode="horizontal|vertical" android:initialLayout="@layout/tile" android:configure="cz.krovak.widgetforge.Main" android:widgetFeatures="reconfigurable" android:updatePeriodMillis="1800000" android:widgetCategory="home_screen"/>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+ android:minWidth="250dp" android:minHeight="110dp"
+ android:targetCellWidth="4" android:targetCellHeight="2"
+ android:minResizeWidth="90dp" android:minResizeHeight="40dp"
+ android:resizeMode="horizontal|vertical" android:initialLayout="@layout/tile"
+ android:previewImage="@drawable/sample0" android:configure="cz.krovak.widgetforge.Main"
+ android:widgetFeatures="reconfigurable" android:updatePeriodMillis="1800000" android:widgetCategory="home_screen"/>

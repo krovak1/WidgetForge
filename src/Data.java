@@ -154,11 +154,9 @@ class Data {
     Series[] next=history.clone();
     Set<Integer> needed=new HashSet<>();
     if(!foreground)for(int id:Tiles.ids(c)){
-        int mode=d.getInt("type"+id,4);
-        if(mode==4)Collections.addAll(needed,0,1,2,3);
-        else needed.add(mode);
+        for(int metric:Tiles.metrics(c,id))if(metric<35)needed.add(metric);
     }
-    long until=SystemClock.elapsedRealtime()+(foreground?25000:4700);
+    long until=SystemClock.elapsedRealtime()+(foreground?25000:45000);
     for(int i=0;i<names.length;i++){
         if(i==4||i==5)continue;
         if(!has(c,i)){e.remove("v"+i).remove("t"+i).remove("err"+i);next[i]=null;continue;}
@@ -168,6 +166,10 @@ class Data {
             Series s=new Series(i);
             read(c.getSystemService(HealthConnectManager.class),i,s);
             next[i]=s;
+            if(i==0||i==6||i==32){
+                for(int j=0;j<7;j++)e.putFloat("bar"+i+"_"+j,(float)s.values[j]);
+                e.putLong("barsDay"+i,midnight());
+            }
             e.putString("v"+i,s.labels[s.last()]).putLong("t"+i,s.times[s.last()]).remove("err"+i);
         }catch(Exception ex){e.putBoolean("err"+i,true);}
     }

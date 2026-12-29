@@ -1,1 +1,4 @@
-<ImageView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/tile" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/icon"/>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/tile" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/icon"/>
+<TextView android:id="@+id/refresh" android:layout_width="42dp" android:layout_height="36dp" android:layout_gravity="bottom|right" android:contentDescription="Obnovit widget"/>
+</FrameLayout>

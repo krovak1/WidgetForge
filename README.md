@@ -1,6 +1,13 @@
-# WidgetForge 2.1
+# WidgetForge 2.2
 
-České widgety a přehledy pro Android 14 a novější. [Stáhnout podepsané APK](apk/WidgetForge-2.1.apk?raw=true)
+České widgety a přehledy pro Android 14 a novější. [Stáhnout podepsané APK](apk/WidgetForge-2.2.apk?raw=true)
+
+## Widgety
+
+Ve výběru Androidu je 20 sestav. Velikost změníš podržením na ploše. Výběr Moje kombinace dovoluje 2 až 8 položek. Menší rozměr zachovává první údaje. Větší rozměr přidá další řádky, graf nebo žebříček podle sestavy. Náhledy používají smyšlená data.
+
+Klepnutím na kartu otevřeš konfiguraci. Na vyšších kartách slouží šipka vpravo dole k obnově. Systém plánuje obnovu po 15 minutách i po restartu, ale může ji odložit. Zdraví potřebuje samostatné oprávnění ke čtení na pozadí.
+
 
 ## Vzhled a nastavení
 
@@ -30,7 +37,7 @@ Zvol den v grafu. Přehled ukazuje odhad času v aplikacích, počty otevření 
 
 Kroky a vzdálenost se sčítají od půlnoci. Tep a SpO₂ ukazují poslední dostupné měření za sedm dní. Časy aplikací jsou odhady podle událostí v popředí. Android může plánovanou obnovu po 15 minutách odložit.
 
-Huawei Health lze propojit přes samostatnou službu Health Sync a Health Connect. Přímé napojení na Huawei Health Kit není součástí verze 2.1.
+Huawei Health lze propojit přes samostatnou službu Health Sync a Health Connect. Přímé napojení na Huawei Health Kit není součástí verze 2.2.
 
 WidgetForge ukládá přehled lokálně a nemá oprávnění k internetu. Na ploše mohou údaje vidět další lidé.
 
@@ -47,14 +54,14 @@ bash build.sh
 unset PASS
 ```
 
-Výsledkem je out/WidgetForge-2.1.apk. APK s jiným klíčem nelze instalovat jako aktualizaci původní verze.
+Výsledkem je out/WidgetForge-2.2.apk. APK s jiným klíčem nelze instalovat jako aktualizaci původní verze.
 
 Pro Android App Bundle nastav navíc BUNDLETOOL na cestu k souboru bundletool-all-1.18.2.jar a místo build.sh spusť bundle.sh s nastaveným heslem PASS. Alias klíče je widget, případně ho lze změnit přes ALIAS.
 
 ## Testy předvoleb a výpočtu času
 
 ```bash
-javac -d out/test src/Timeline.java src/SettingsFile.java tests/*.java
+javac -d out/test src/Timeline.java src/SettingsFile.java tests/TimelineTest.java tests/SettingsTest.java
 java -ea -cp out/test cz.krovak.widgetforge.SettingsTest
 java -ea -cp out/test cz.krovak.widgetforge.TimelineTest
 ```

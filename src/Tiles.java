@@ -9,89 +9,160 @@ import android.widget.*;
 import java.util.*;
 import static cz.krovak.widgetforge.Data.*;
 public class Tiles extends AppWidgetProvider{
- static int[] ids(Context c){return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,Tiles.class));}
- static void all(Context c){for(int id:ids(c))update(c,id);}
- public void onUpdate(Context c,AppWidgetManager m,int[] ids){
- Refresh.schedule(c);PendingResult r=goAsync();Context app=c.getApplicationContext();
- queue.execute(()->{try{load(app,false);all(app);}finally{r.finish();}});
+ public static class W1 extends Tiles {}
+ public static class W2 extends Tiles {}
+ public static class W3 extends Tiles {}
+ public static class W4 extends Tiles {}
+ public static class W5 extends Tiles {}
+ public static class W6 extends Tiles {}
+ public static class W7 extends Tiles {}
+ public static class W8 extends Tiles {}
+ public static class W9 extends Tiles {}
+ public static class W10 extends Tiles {}
+ public static class W11 extends Tiles {}
+ public static class W12 extends Tiles {}
+ public static class W13 extends Tiles {}
+ public static class W14 extends Tiles {}
+ public static class W15 extends Tiles {}
+ public static class W16 extends Tiles {}
+ public static class W17 extends Tiles {}
+ public static class W18 extends Tiles {}
+ public static class W19 extends Tiles {}
+ static final Class<?>[] providers={Tiles.class,W1.class,W2.class,W3.class,W4.class,W5.class,W6.class,W7.class,W8.class,W9.class,W10.class,W11.class,W12.class,W13.class,W14.class,W15.class,W16.class,W17.class,W18.class,W19.class};
+ static int[] ids(Context c){
+    AppWidgetManager manager=AppWidgetManager.getInstance(c);
+    ArrayList<Integer> list=new ArrayList<>();
+    for(Class<?> cls:providers)for(int id:manager.getAppWidgetIds(new ComponentName(c,cls)))list.add(id);
+    return list.stream().mapToInt(Integer::intValue).toArray();
  }
- public void onDisabled(Context c){c.getSystemService(android.app.job.JobScheduler.class).cancel(71);}
- public void onDeleted(Context c,int[] list){for(int id:list)prefs(c).edit().remove("type"+id).remove("mode"+id).remove("light"+id).apply();}
+ static int type(Context c,int id){
+    int selected=prefs(c).getInt("type"+id,-1);
+    if(selected>=0)return selected;
+    AppWidgetProviderInfo info=AppWidgetManager.getInstance(c).getAppWidgetInfo(id);
+    if(info!=null)for(int i=0;i<providers.length;i++)
+        if(info.provider.equals(new ComponentName(c,providers[i])))return 100+i;
+    return 100;
+ }
+ static int[] metrics(Context c,int id){return Boards.metrics(type(c,id),prefs(c).getString("mix"+id,""));}
+ static void all(Context c){for(int id:ids(c))update(c,id);}
+ static final String RELOAD="cz.krovak.widgetforge.REFRESH";
+ public void onReceive(Context c,Intent intent){
+    if(RELOAD.equals(intent.getAction())){Refresh.now(c);return;}
+    super.onReceive(c,intent);
+ }
+ public void onUpdate(Context c,AppWidgetManager m,int[] ids){
+    Refresh.schedule(c);
+    for(int id:ids)update(c,id);
+    Refresh.now(c);
+ }
+ public void onDisabled(Context c){if(ids(c).length==0)Refresh.cancel(c);}
+ public void onDeleted(Context c,int[] list){
+    for(int id:list)prefs(c).edit().remove("type"+id).remove("mode"+id).remove("light"+id).remove("mix"+id).apply();
+ }
  public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,Bundle b){update(c,id);}
  static void update(Context c,int id){
- AppWidgetManager m=AppWidgetManager.getInstance(c);Bundle b=m.getAppWidgetOptions(id);
- ArrayList<SizeF> sizes=b.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES,SizeF.class);
- if(sizes==null||sizes.isEmpty())sizes=new ArrayList<>(Collections.singletonList(new SizeF(b.getInt("appWidgetMinWidth",190),b.getInt("appWidgetMaxHeight",110))));
- Map<SizeF,RemoteViews> map=new LinkedHashMap<>();
- for(SizeF s:sizes){
- if(map.size()>=4)break;
- int type=prefs(c).getInt("type"+id,4);
- Card a=new Card(c,type,Math.max(76,(int)s.getWidth()),Math.max(38,(int)s.getHeight()),Forge.widgetMode(prefs(c),id));
- RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.tile);
- v.setImageViewBitmap(R.id.tile,a.bitmap);v.setContentDescription(R.id.tile,a.desc.toString());
- v.setOnClickPendingIntent(R.id.tile,PendingIntent.getActivity(c,id,new Intent(c,Main.class).putExtra("edit",id),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
- map.put(s,v);
+    AppWidgetManager m=AppWidgetManager.getInstance(c);Bundle b=m.getAppWidgetOptions(id);
+    ArrayList<SizeF> sizes=b.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES,SizeF.class);
+    if(sizes==null||sizes.isEmpty()){
+        sizes=new ArrayList<>();
+        sizes.add(new SizeF(b.getInt("appWidgetMinWidth",190),b.getInt("appWidgetMaxHeight",110)));
+        sizes.add(new SizeF(b.getInt("appWidgetMaxWidth",190),b.getInt("appWidgetMinHeight",110)));
+    }
+    int type=type(c,id);
+    Map<SizeF,RemoteViews> map=new LinkedHashMap<>();
+    for(SizeF s:sizes){
+        if(map.size()>=16)break;
+        int w=Math.max(80,(int)s.getWidth()),h=Math.max(38,(int)s.getHeight());
+        Card a=new Card(c,type,w,h,Forge.widgetMode(prefs(c),id),prefs(c).getString("mix"+id,""),Math.min(300000,650000/sizes.size()));
+        RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.tile);
+        v.setImageViewBitmap(R.id.tile,a.bitmap);v.setContentDescription(R.id.tile,a.desc.toString());
+        int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
+        v.setOnClickPendingIntent(R.id.tile,PendingIntent.getActivity(c,id,new Intent(c,Main.class).putExtra("edit",id),flags));
+        v.setViewVisibility(R.id.refresh,h>=150&&w>=138?0:8);
+        v.setOnClickPendingIntent(R.id.refresh,PendingIntent.getBroadcast(c,id,new Intent(c,Tiles.class).setAction(RELOAD),flags));
+        map.put(s,v);
+    }
+    if(!map.isEmpty())m.updateAppWidget(id,map.size()==1?map.values().iterator().next():new RemoteViews(map));
  }
- if(!map.isEmpty())m.updateAppWidget(id,map.size()==1?map.values().iterator().next():new RemoteViews(map));
- }
- static class Card{
- Canvas g;Bitmap bitmap;Paint p=new Paint(3);int fg,sub,ac,track;StringBuilder desc=new StringBuilder();SharedPreferences d;Context c;
- void label(String s,float x,float y,float size,int color,float width,boolean bold){
- if(width<5)return;
- desc.append(s).append(" ");p.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);p.setTextSize(size);p.setColor(color);
- if(p.measureText(s)>width){p.setTextSize(Math.max(size*.73f,size*width/p.measureText(s)));if(p.measureText(s)>width)s=s.substring(0,p.breakText(s,true,Math.max(0,width-p.measureText("…")),null))+"…";}
- g.drawText(s,x,y-(p.ascent()+p.descent())/2,p);
- }
- String val(int i){return !has(c,i)||(daily(i)&&d.getLong("t"+i,0)<midnight())?"—":d.getString("v"+i,"—");}
- String stamp(int i){return !has(c,i)?"Povolit přístup":d.getBoolean("err"+i,false)?"Chyba čtení":val(i).equals("—")?"Bez dat":time(d.getLong("t"+i,0));}
- void bar(float x,float y,float width,float f,int color){
- p.setColor(track);g.drawRoundRect(x,y,x+width,y+4,2,2,p);p.setColor(color);g.drawRoundRect(x,y,x+width*Math.min(1,f),y+4,2,2,p);
- }
- Card(Context ctx,int type,int w,int h,int mode){
- c=ctx;d=prefs(c);float scale=Math.min(3f,(float)Math.sqrt(110000.0/w/h));
- bitmap=Bitmap.createBitmap((int)(w*scale),(int)(h*scale),Bitmap.Config.ARGB_8888);g=new Canvas(bitmap);g.scale(scale,scale);
- Forge theme=new Forge(ctx,mode==7?d.getInt("theme",0):mode);
- fg=theme.text;sub=theme.dim;track=theme.border;ac=theme.readable;
- int mask=0xffffff | (Math.round(255*d.getInt("opacity",100)/100f)<<24);
- p.setShader(new LinearGradient(0,0,w,h,theme.sel&mask,theme.surface&mask,Shader.TileMode.CLAMP));
- g.drawRoundRect(0,0,w,h,Math.min(23,h/3),Math.min(23,h/3),p);p.setShader(null);
- float x=w<135?9:15,room=w-2*x;
- if(type!=4&&type!=5){
- boolean big=h>=94;
- float sz=Math.min(w*.24f,Math.min(56,h*.41f));
- label(names[type],x,h*.19f,Math.min(16,h*.26f),ac,room*.58f,true);
- label(stamp(type),x+room*.59f,h*.19f,12,sub,room*.41f,false);
- float y=h*(big?.5f:.65f);
- label(val(type),x,y,sz,fg,room*.63f,true);
- label(units[type],x+room*.65f,y,14,sub,room*.35f,false);
- if(big){
- String note=type==0?"Cíl  "+d.getInt("goal",10000):daily(type)?"Dnes":"Poslední měření";
- label(note,x,h*.78f,13,sub,room,false);
- if(type==0)bar(x,h*.89f,room,val(0).equals("—")?0:Float.parseFloat(val(0))/d.getInt("goal",10000),ac);
- }
- }else if(type==4){
- int cols=w>=260&&h<100?4:2;
- int n=h<74?cols:4;
- float cw=room/cols,rh=(float)h/(n/cols);
- for(int i=0;i<n;i++){
- float xx=x+i%cols*cw,yy=i/cols*rh;
- label(names[i],xx,yy+rh*.23f,Math.min(14,rh*.26f),ac,cw-3,true);
- label(val(i)+(i==2?" %":i==3?" km":""),xx,yy+rh*.59f,Math.min(35,rh*.39f),fg,cw-4,true);
- if(rh>=69)label(stamp(i),xx,yy+rh*.84f,11,sub,cw-4,false);
- }
- }else{
- int count=usage(c)&&d.getLong("usageTime",0)>=midnight()?d.getInt("count",0):0;
- float top=h>=83?34:4;
- if(top>4)label("Dnes   "+(count>0?duration(d.getLong("sum",0)):""),x,18,15,ac,room,true);
- int rows=Math.min(count,Math.max(1,(int)((h-top-4)/28)));
- if(rows==0)label(usage(c)?"Bez dat":"Povolit přístup",x,(top+h)/2,14,fg,room,true);
- for(int i=0;i<rows;i++){
- float step=Math.min(48,(h-top-4)/rows),y=top+step*(i+.42f);
- long ms=d.getLong("m"+i,0);
- label(d.getString("a"+i,""),x,y,14,fg,room*.57f,true);label(duration(ms),x+room*.59f,y,13,ac,room*.41f,false);
- bar(x,y+step*.36f,room,(float)ms/d.getLong("m0",1),ac);
- }
- }
- }
+ static String[] usageNames={"Čas v aplikacích","Odemknutí","Otevření","Počet aplikací","Limit","Nejdelší úsek"};
+ static String metricName(int i){return i>=40?usageNames[i-40]:names[i];}
+ static final class Card extends Panel {
+    Canvas g;Bitmap bitmap;Paint p=new Paint(3);StringBuilder desc=new StringBuilder();SharedPreferences d;Context c;
+    boolean access,fresh;
+    void box(float x,float y,float width,float height,float r,int color){
+        p.setColor(color);g.drawRoundRect(x,y,x+width,y+height,r,r,p);
+    }
+    void arc(float x,float y,float r,float stroke,float start,float sweep,int color){
+        p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(stroke);
+        g.drawArc(x-r,y-r,x+r,y+r,start,sweep,false,p);p.setStyle(Paint.Style.FILL);
+    }
+    void text(String s,float x,float y,float width,float size,int color,boolean bold){
+        if(width<4)return;
+        desc.append(s).append(" ");p.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);p.setTextSize(size);p.setColor(color);
+        if(p.measureText(s)>width){
+            p.setTextSize(Math.max(Math.min(9,size),size*width/p.measureText(s)));
+            if(p.measureText(s)>width)s=android.text.TextUtils.ellipsize(s,new android.text.TextPaint(p),width,android.text.TextUtils.TruncateAt.END).toString();
+        }
+        g.drawText(s,x,y-(p.ascent()+p.descent())/2,p);
+    }
+    String label(int i){
+        switch(i){case 2:return "SpO₂";case 40:return "Telefon";case 8:return "Aktivní kcal";case 12:return "Klidový tep";case 13:return "HRV";case 32:return "Ø tep";case 33:return "Min. tep";case 34:return "Max. tep";case 16:return "Tlak";default:return metricName(i);}
+    }
+    String raw(int i){return !has(c,i)||(daily(i)&&d.getLong("t"+i,0)<midnight())?"—":d.getString("v"+i,"—");}
+    String shortTime(long ms){long min=ms/60000;return min<60?duration(ms):String.format(Locale.ROOT,"%d h %02d",min/60,min%60);}
+    String value(int i){
+        if(i>=40){
+            if(!fresh)return "—";
+            switch(i){
+                case 40:return shortTime(d.getLong("sum",0));
+                case 44:return shortTime(d.getInt("limit",180)*60000L);
+                case 45:return shortTime(d.getLong("longest",0));
+                default:return ""+d.getInt(new String[]{"unlocks","visits","apps"}[i-41],0);
+            }
+        }
+        String v=raw(i);
+        if("—".equals(v))return v;
+        if(i==6||i==7)return shortTime(Math.round(Double.parseDouble(v.replace(',','.'))*60000));
+        return v+(i==2||i==21?" %":i==3?" km":i==18?" °C":i==25?" l":i==19?" kg":"");
+    }
+    String note(int i){
+        if(i>=40)return !access?"Povolit přístup":!fresh?"Bez dat":"Dnes";
+        if(!has(c,i))return "Povolit přístup";
+        if(d.getBoolean("err"+i,false))return "Chyba obnovy";
+        if(raw(i).equals("—"))return "Bez dat";
+        if(i==0)return "Cíl "+d.getInt("goal",10000);
+        if(i==6||i==7||i==3)return "Dnes";
+        return units[i]+(daily(i)?"":" · "+time(d.getLong("t"+i,0)));
+    }
+    float ratio(int i){
+        if(i==0&&!raw(0).equals("—"))return Float.parseFloat(raw(0))/d.getInt("goal",10000);
+        if(i==40&&fresh)return d.getLong("sum",0)/(60000f*d.getInt("limit",180));
+        return -1;
+    }
+    float[] bars(int i){
+        float[] a=new float[i==40?24:7];
+        if(i==40){if(fresh)for(int j=0;j<24;j++)a[j]=d.getLong("hour"+j,0);}
+        else if(has(c,i)&&d.getLong("barsDay"+i,0)==midnight())for(int j=0;j<7;j++)a[j]=d.getFloat("bar"+i+"_"+j,0);
+        return a;
+    }
+    int count(){return fresh?d.getInt("count",0):0;}
+    String app(int i){return d.getString("a"+i,"");}
+    String durationAt(int i){return duration(d.getLong("m"+i,0));}
+    float fraction(int i){return d.getLong("m"+i,0)/(float)Math.max(1,d.getLong("m0",0));}
+    Card(Context ctx,int type,int width,int height,int mode,String custom,int budget){
+        w=width;h=height;c=ctx;d=prefs(c);access=usage(c);fresh=access&&!d.getBoolean("usageError",false)&&d.getLong("usageTime",0)>=midnight();
+        float scale=Math.min(3f,(float)Math.sqrt((double)budget/w/h));
+        bitmap=Bitmap.createBitmap(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)),Bitmap.Config.ARGB_8888);
+        g=new Canvas(bitmap);g.scale(scale,scale);
+        Forge theme=new Forge(ctx,mode==7?d.getInt("theme",0):mode);
+        int mask=0xffffff | (Math.round(255*d.getInt("opacity",100)/100f)<<24);
+        fg=theme.text;sub=theme.dim;track=theme.border;accent=theme.readable;alt=Forge.mix(theme.second,fg,.26f);fill=theme.surface&mask;
+        p.setShader(new LinearGradient(0,0,w,h,theme.sel&mask,theme.raised&mask,Shader.TileMode.CLAMP));
+        float r=Math.min(20,h/3);g.drawRoundRect(0,0,w,h,r,r,p);p.setShader(null);
+        int[] metrics=Boards.metrics(type,custom);
+        long stamp=0;
+        for(int i:metrics)stamp=Math.max(stamp,i>=40?(fresh?d.getLong("usageTime",0):0):(has(c,i)?d.getLong("t"+i,0):0));
+        paint(type,Boards.title(type,names),metrics,time(stamp));
+    }
  }
 }

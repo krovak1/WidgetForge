@@ -68,6 +68,10 @@ class Usage {
             ed.putString("a"+i,a.label).putLong("m"+i,a.stats.total);
         }
         ed.putInt("count",n).putLong("sum",today.total).putLong("usageTime",now);
+        ed.putInt("visits",today.visits).putInt("unlocks",today.unlocks).putInt("apps",today.apps.size());
+        long max=0;for(App a:today.apps)max=Math.max(max,a.stats.longest);
+        ed.putLong("longest",max);
+        for(int j=0;j<24;j++)ed.putLong("hour"+j,today.hours[j]);
         if(full)week=days;
     }
 }
