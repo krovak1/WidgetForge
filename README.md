@@ -1,6 +1,18 @@
-# WidgetForge 2.0
+# WidgetForge 2.1
 
-České widgety a přehledy pro Android 14 a novější. [Stáhnout podepsané APK](apk/WidgetForge-2.0.apk?raw=true)
+České widgety a přehledy pro Android 14 a novější. [Stáhnout podepsané APK](apk/WidgetForge-2.1.apk?raw=true)
+
+## Vzhled a nastavení
+
+Na spodní liště přepínej mezi kartami Zdraví, Využití a Nastavení. Šest palet pochází z NewsForge a AudioForge. Motiv může také sledovat světlý a tmavý režim systému. Zvol úvodní kartu, hustotu rozložení, grafy a viditelné skupiny. U widgetů lze nastavit vlastní motiv nebo vzhled aplikace a společné krytí pozadí.
+
+## Zálohování předvoleb
+
+V Nastavení zvol Uložit novou zálohu. Ve správci souborů vyber dostupné úložiště. Pokud podporuje trvalý přístup k dokumentu, můžeš zálohu ručně aktualizovat a odpojit. Odpojení soubor nesmaže.
+
+Pro pCloud a OneDrive lze také použít sdílení do nainstalované aplikace. Při obnově otevři soubor přes správce souborů nebo ho nejdřív stáhni. Před potvrzením se zobrazí náhled předvoleb. Přímé přihlášení ke cloudu ani automatická synchronizace nejsou součástí aplikace.
+
+Záloha obsahuje vzhled, cíle, limit, úvodní kartu, řazení, krytí, grafy a viditelnost skupin. Neobsahuje naměřené hodnoty, historii aplikací, přístupy ani konfiguraci jednotlivých widgetů.
 
 ## Zdraví
 
@@ -14,11 +26,11 @@ Zvol den v grafu. Přehled ukazuje odhad času v aplikacích, počty otevření 
 
 1. V aplikaci povol vybrané údaje z Health Connect a případně čtení na pozadí.
 2. Pro čas v aplikacích povol přístup ke statistikám využití.
-3. Podrž prázdné místo na ploše a vyber Widgety → WidgetForge. Zvol obsah a světlý nebo tmavý motiv. Velikost uprav na ploše podle možností launcheru (2 × 1 až 5 × 4).
+3. Podrž prázdné místo na ploše a vyber Widgety → WidgetForge. Zvol obsah a motiv. Velikost uprav na ploše podle možností launcheru (2 × 1 až 5 × 4).
 
 Kroky a vzdálenost se sčítají od půlnoci. Tep a SpO₂ ukazují poslední dostupné měření za sedm dní. Časy aplikací jsou odhady podle událostí v popředí. Android může plánovanou obnovu po 15 minutách odložit.
 
-Huawei Health lze propojit přes samostatnou službu Health Sync a Health Connect. Přímé napojení na Huawei Health Kit není součástí verze 2.0.
+Huawei Health lze propojit přes samostatnou službu Health Sync a Health Connect. Přímé napojení na Huawei Health Kit není součástí verze 2.1.
 
 WidgetForge ukládá přehled lokálně a nemá oprávnění k internetu. Na ploše mohou údaje vidět další lidé.
 
@@ -35,14 +47,15 @@ bash build.sh
 unset PASS
 ```
 
-Výsledkem je out/WidgetForge-2.0.apk. APK s jiným klíčem nelze instalovat jako aktualizaci původní verze.
+Výsledkem je out/WidgetForge-2.1.apk. APK s jiným klíčem nelze instalovat jako aktualizaci původní verze.
 
 Pro Android App Bundle nastav navíc BUNDLETOOL na cestu k souboru bundletool-all-1.18.2.jar a místo build.sh spusť bundle.sh s nastaveným heslem PASS. Alias klíče je widget, případně ho lze změnit přes ALIAS.
 
-## Testy výpočtu času
+## Testy předvoleb a výpočtu času
 
 ```bash
-javac -d out/test src/Timeline.java tests/TimelineTest.java
+javac -d out/test src/Timeline.java src/SettingsFile.java tests/*.java
+java -ea -cp out/test cz.krovak.widgetforge.SettingsTest
 java -ea -cp out/test cz.krovak.widgetforge.TimelineTest
 ```
 

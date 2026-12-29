@@ -1,5 +1,6 @@
 package cz.krovak.widgetforge;
 import android.app.*;
+import java.io.*;
 import android.appwidget.*;
 import android.content.*;
 import android.graphics.*;
@@ -14,7 +15,7 @@ import java.util.*;
 import static cz.krovak.widgetforge.Data.names;
 import static cz.krovak.widgetforge.Data.*;
 public class Main extends Activity{
- LinearLayout box;ScrollView scroll;SharedPreferences d;int id,type=4;boolean config,light,privacy;
+ LinearLayout box;ScrollView scroll;SharedPreferences d;int id,type=4;boolean config,privacy;
  int mint=0xff74efc2,white=0xfff5f8ff,muted=0xffaec2d9;
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  public void onCreate(Bundle b){
@@ -24,49 +25,52 @@ public class Main extends Activity{
  boolean valid=false;for(int a:Tiles.ids(this))if(id==a)valid=true;
  if(!valid&&!config)id=0;
  if(config)setResult(RESULT_CANCELED);
- type=d.getInt("type"+id,4);light=d.getBoolean("light"+id,false);
+ type=d.getInt("type"+id,4);mode=Forge.widgetMode(d,id);tab=d.getInt("start",0);sort=d.getInt("sort",0);if(b!=null){tab=b.getInt("tab",tab);type=b.getInt("type",type);mode=b.getInt("mode",mode);day=b.getInt("day",6);}
  scroll=new ScrollView(this);scroll.setBackgroundColor(0xff0a111d);
  box=new LinearLayout(this);box.setOrientation(1);scroll.addView(box);
- scroll.setOnApplyWindowInsetsListener((v,in)->{android.graphics.Insets a=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(a.left,a.top,a.right,a.bottom);return in;});
- box.setPadding(dp(18),dp(12),dp(18),dp(36));setContentView(scroll);show();
+ android.view.View.OnApplyWindowInsetsListener insets=(v,in)->{android.graphics.Insets a=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(a.left,a.top,a.right,a.bottom);return in;};
+ root=new LinearLayout(this);root.setOrientation(1);
+ root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+ nav=new LinearLayout(this);root.addView(nav,-1,-2);root.setOnApplyWindowInsetsListener(insets);setContentView(root);show();
  }
  public void onResume(){super.onResume();if(!privacy){refresh();};}
  public void onRequestPermissionsResult(int code,String[] p,int[] result){super.onRequestPermissionsResult(code,p,result);refresh();}
  boolean busy; void refresh(){if(busy){show();return;}busy=true;show();queue.execute(()->{load(this,true);Tiles.all(this);runOnUiThread(()->{busy=false;if(!isDestroyed()&&!isFinishing())show();});});}
- void add(View v,int height){LinearLayout.LayoutParams l=new LinearLayout.LayoutParams(-1,height);l.bottomMargin=dp(10);box.addView(v,l);}
+ void add(View v,int height){LinearLayout.LayoutParams l=new LinearLayout.LayoutParams(-1,height);l.bottomMargin=dp(compact?5:10);box.addView(v,l);}
  TextView text(String s,int size,int color){
  TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setLineSpacing(0,1.08f);if(size>=20)v.setTypeface(Typeface.DEFAULT_BOLD);add(v,-2);return v;
  }
  void button(String s,boolean primary,Runnable action){
- TextView v=text(s,16,primary?0xff092c26:white);v.setTypeface(Typeface.DEFAULT_BOLD);v.setPadding(dp(17),dp(14),dp(17),dp(14));
- GradientDrawable bg=new GradientDrawable();bg.setColor(primary?mint:0xff1d2b40);bg.setCornerRadius(dp(19));v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffffff),bg,null));v.setOnClickListener(a->action.run());
+ TextView v=text(s,16,primary?palette.ink:white);v.setTypeface(Typeface.DEFAULT_BOLD);v.setPadding(dp(16),dp(compact?9:14),dp(16),dp(compact?9:14));
+ GradientDrawable bg=new GradientDrawable();bg.setColor(primary?palette.accent:palette.surface);bg.setCornerRadius(dp(14));v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffffff),bg,null));v.setOnClickListener(a->action.run());
  }
  void open(Intent intent){try{startActivity(intent);}catch(Exception e){Toast.makeText(this,"Tato volba není v telefonu dostupná.",1).show();}}
  void preview(int k,int height){
  int w=Math.max(130,(getResources().getConfiguration().screenWidthDp-36));
- Tiles.Card a=new Tiles.Card(this,k,w,height,light);
+ Tiles.Card a=new Tiles.Card(this,k,w,height,mode);
  ImageView v=new ImageView(this);v.setImageBitmap(a.bitmap);v.setContentDescription(a.desc);add(v,dp(height));
  }
- void select(String title,String[] choices,android.content.DialogInterface.OnClickListener f){new AlertDialog.Builder(this).setTitle(title).setItems(choices,f).show();}
+ void select(String title,String[] choices,android.content.DialogInterface.OnClickListener f){dialogBuilder().setTitle(title).setItems(choices,f).show();}
  void show(){
- int pos=scroll.getScrollY();box.removeAllViews();
- text("WIDGETFORGE    /    "+new java.text.SimpleDateFormat("EEEE d. M.",new java.util.Locale("cs")).format(new java.util.Date()),14,mint);
+ int pos=scroll.getScrollY();box.removeAllViews();applyTheme();
+ header();
  if(privacy){text("Soukromí",28,white);policy();return;}
  if(id!=0){
  text("Vzhled widgetu",29,white);preview(type,164);
  button("Obsah   ·   "+names[type]+"    ▾",false,()->select("Co zobrazit",names,(a,n)->{type=n;show();}));
- button(light?"Světlý motiv   ·   změnit":"Tmavý motiv   ·   změnit",false,()->{light=!light;show();});
+ button("Motiv   ·   "+(mode==7?"Jako aplikace":Forge.names[mode])+"   ▾",false,()->select("Motiv widgetu",new String[]{"Tmavý","Světlý","Mušle","Retro","Jantar","Neon","Podle systému","Jako aplikace"},(a,n)->{mode=n;show();}));
  button(config?"Přidat na plochu":"Uložit změny",true,()->{
- d.edit().putInt("type"+id,type).putBoolean("light"+id,light).apply();Tiles.update(this,id);Refresh.schedule(this);
+ d.edit().putInt("type"+id,type).putInt("mode"+id,mode).apply();Tiles.update(this,id);Refresh.schedule(this);
  setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish();});
  text("Velikost od 2 × 1 do 5 × 4 upravíš podržením widgetu na ploše. Na nejmenší kartě Zdraví se zobrazí kroky a tep.",14,muted);
  if(!config)button("Otevřít přehled",false,()->{startActivity(new Intent(this,Main.class));finish();});
  }else{
     tabs();
-    if(tab==0)healthPage();else usagePage();
+    if(tab==0)healthPage();else if(tab==1)usagePage();else settings();
  }
- button(busy?"Načítám…":"↻   Obnovit přehled",false,this::refresh);
- if(tab==0){
+ if(tab!=2)button(busy?"Načítám…":"↻   Obnovit přehled",false,this::refresh);
+ if(tab==2||id!=0){
+    button("Přístup ke statistikám využití",false,()->open(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
     text("Zdroje a přístup",22,white);
     text("Spánek se počítá od půlnoci. Část před půlnocí patří do předchozího dne. Pomlčka znamená chybějící údaje.",14,muted);
     button("Vybrat údaje z Health Connect",false,()->choose(-1));
@@ -76,15 +80,20 @@ public class Main extends Activity{
     });
     text("Při přidání widgetu plánuje Android obnovu po 15 minutách. Bez oprávnění na pozadí se zdraví obnoví při otevření aplikace.",14,muted);
     button("Spravovat Health Connect",false,this::health);
- button("Huawei Health   ·   jak propojit",false,()->new AlertDialog.Builder(this).setTitle("Huawei Health přes Health Sync").setMessage("1. Synchronizuj hodinky v Huawei Health.\n\n2. V samostatné aplikaci Health Sync zvol zdroj Huawei Health a cíl Health Connect. Schval přístup a vyber dostupné údaje. Služba může být placená.\n\n3. Po synchronizaci ověř záznamy v Health Connect a povol WidgetForge jejich čtení.\n\nWidgety čtou všechny povolené zdroje, včetně přenesených dat Huawei.").setPositiveButton("Web Health Sync",(a,k)->open(new Intent(Intent.ACTION_VIEW,Uri.parse("https://healthsync.app/")))).setNegativeButton("Zavřít",null).show());
+ button("Huawei Health   ·   jak propojit",false,()->dialogBuilder().setTitle("Huawei Health přes Health Sync").setMessage("1. Synchronizuj hodinky v Huawei Health.\n\n2. V samostatné aplikaci Health Sync zvol zdroj Huawei Health a cíl Health Connect. Schval přístup a vyber dostupné údaje. Služba může být placená.\n\n3. Po synchronizaci ověř záznamy v Health Connect a povol WidgetForge jejich čtení.\n\nWidgety čtou všechny povolené zdroje, včetně přenesených dat Huawei.").setPositiveButton("Web Health Sync",(a,k)->open(new Intent(Intent.ACTION_VIEW,Uri.parse("https://healthsync.app/")))).setNegativeButton("Zavřít",null).show());
     for(String pkg:new String[]{"com.huawei.health","nl.appyhapps.healthsync"}){
         Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
         if(launch!=null)button(pkg.startsWith("com.")?"Otevřít Huawei Health":"Otevřít Health Sync",false,()->open(launch));
     }
  }
+ if(tab==2){
  text("Widgety",21,white);
+ AppWidgetManager manager=AppWidgetManager.getInstance(this);
+ if(manager.isRequestPinAppWidgetSupported())button("＋   Přidat widget na plochu",true,()->{
+    if(!manager.requestPinAppWidget(new ComponentName(this,Tiles.class),null,null))notice("Přidej widget podržením plochy.");
+ });
  text("Podrž plochu a vyber Widgety → WidgetForge. Přidej více karet a měň jejich velikost. Klepnutím na widget změníš obsah i motiv.",14,muted);
- policy();scroll.post(()->scroll.scrollTo(0,pos));
+ policy();}scroll.post(()->scroll.scrollTo(0,pos));
  }
  boolean backgroundAvailable(){try{getPackageManager().getPermissionInfo(permission(BG),0);return true;}catch(Exception ex){return false;}}
  void health(){open(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"));}
@@ -103,7 +112,7 @@ public class Main extends Activity{
         for(int i:groups[j])if(!has(this,i))opts.putIfAbsent(permission(i),i==26?"Výživa a živiny":names[i]);
     if(opts.isEmpty()){health();return;}
     boolean[] chosen=new boolean[opts.size()];
-    new AlertDialog.Builder(this).setTitle("Co chceš sledovat?")
+    dialogBuilder().setTitle("Co chceš sledovat?")
         .setMultiChoiceItems(opts.values().toArray(new String[0]),chosen,(a,k,on)->chosen[k]=on)
         .setPositiveButton("Povolit vybrané",(a,b)->{
             ArrayList<String> req=new ArrayList<>();int j=0;
@@ -119,21 +128,21 @@ public class Main extends Activity{
     return t;
  }
  void segments(String[] options,int current,java.util.function.IntConsumer change){
-    LinearLayout l=new LinearLayout(this);l.setBackground(bg(0xff162236,24));l.setPadding(dp(4),dp(4),dp(4),dp(4));
+    LinearLayout l=new LinearLayout(this);l.setBackground(bg(palette.raised,24));l.setPadding(dp(4),dp(4),dp(4),dp(4));
     for(int i=0;i<options.length;i++){
-        int n=i;TextView t=tag(options[i],options.length==2?17:14,i==current?0xff0a1525:muted);
+        int n=i;TextView t=tag(options[i],options.length==2?17:14,i==current?palette.ink:muted);
         t.setTypeface(Typeface.DEFAULT_BOLD);
-        if(i==current)t.setBackground(bg(tab==0?mint:gold,21));
+        if(i==current)t.setBackground(bg(palette.accent,16));
         t.setOnClickListener(v->change.accept(n));
         l.addView(t,new LinearLayout.LayoutParams(0,dp(48),1));
     }
     add(l,-2);
  }
- void tabs(){segments(new String[]{"Zdraví","Využití"},tab,n->{tab=n;scroll.scrollTo(0,0);show();});}
+ void tabs(){navigation();}
  String date(int index){return LocalDate.now().minusDays(6-index).format(java.time.format.DateTimeFormatter.ofPattern("EEE d. M.",new Locale("cs")));}
  void hero(String title,String value,String caption,int color,double fraction,Runnable action){
     LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);l.setPadding(dp(18),dp(19),dp(15),dp(19));
-    GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{tab==0?0xff163d40:0xff463429,0xff182336});
+    GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{palette.sel,palette.surface});
     bg.setCornerRadius(dp(26));l.setBackground(bg);
     LinearLayout col=new LinearLayout(this);col.setOrientation(1);
     TextView a=tag(title,14,color),b=tag(value,30,white),f=tag(caption,14,muted);
@@ -144,7 +153,7 @@ public class Main extends Activity{
         protected void onDraw(Canvas c){
             float w=getWidth(),p=dp(6);
             Paint pen=new Paint(1);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(dp(9));pen.setStrokeCap(Paint.Cap.ROUND);
-            pen.setColor(0x20ffffff);c.drawCircle(w/2,w/2,w/2-p,pen);
+            pen.setColor(palette.border);c.drawCircle(w/2,w/2,w/2-p,pen);
             pen.setColor(color);c.drawArc(p,p,w-p,w-p,-90,(float)(360*Math.min(1,Math.max(0,fraction))),false,pen);
             pen.setStyle(Paint.Style.FILL);pen.setTextSize(dp(16));pen.setTextAlign(Paint.Align.CENTER);pen.setTypeface(Typeface.DEFAULT_BOLD);
             c.drawText(fraction<0?"—":Math.round(fraction*100)+" %",w/2,w/2+dp(5),pen);
@@ -161,8 +170,8 @@ public class Main extends Activity{
             Paint p=new Paint(1);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(dp(11));
             for(int i=0;i<vals.length;i++){
                 float mid=slot*(i+.5f),half=slot*.31f;
-                p.setColor(0x15ffffff);c.drawRoundRect(mid-half,dp(9),mid+half,base,half,half,p);
-                p.setColor(selected<0||selected==i?color:0xff55738a);
+                p.setColor(palette.raised);c.drawRoundRect(mid-half,dp(9),mid+half,base,half,half,p);
+                p.setColor(selected<0||selected==i?color:Forge.mix(palette.border,palette.dim,.55f));
                 if(vals[i]>0)c.drawRoundRect(mid-half,base-Math.max(dp(4),(base-dp(10))*(float)(vals[i]/max)),mid+half,base,half,half,p);
                 p.setColor(selected==i?color:muted);
                 if(vals.length==7||i%4==0)c.drawText(vals.length==7?date(i).split(" ")[0]:""+i,mid,getHeight()-dp(7),p);
@@ -176,7 +185,7 @@ public class Main extends Activity{
             return true;
         }
     };
-    v.setBackground(bg(0xff142035,18));return v;
+    v.setBackground(bg(palette.surface,18));return v;
  }
  void healthPage(){
     int goal=d.getInt("goal",10000);
@@ -184,10 +193,11 @@ public class Main extends Activity{
     boolean ok=steps!=null&&steps.times[6]>0&&steps.today.equals(LocalDate.now());
     hero("KROKY  /  DNES",ok?steps.labels[6]:"—","Cíl  "+goal+"   ·   upravit",mint,ok?steps.values[6]/goal:-1,
         ()->select("Denní cíl",new String[]{"3 000","5 000","7 500","10 000","12 000","15 000"},(a,n)->{d.edit().putInt("goal",new int[]{3000,5000,7500,10000,12000,15000}[n]).apply();Tiles.all(this);show();}));
-    if(steps!=null&&steps.today.equals(LocalDate.now())){add(chart(steps.values,mint,6,false),dp(114));}
+    if(d.getInt("charts",1)==1&&steps!=null&&steps.today.equals(LocalDate.now())){add(chart(steps.values,mint,6,false),dp(114));}
     else if(!has(this,0))button("Propojit Health Connect",true,()->choose(-1));
     text(busy?"Načítám měření…":"Klepnutím na údaj otevřeš posledních 7 dní.",14,muted);
     for(int g=0;g<groups.length;g++){
+        if((d.getInt("hidden",0)&(1<<g))!=0)continue;
         int group=g;int color=accents[g];
         text(titles[g],21,color);boolean missing=false;LinearLayout row=null;
         for(int i:groups[g]){
@@ -195,7 +205,7 @@ public class Main extends Activity{
             if(row==null||row.getChildCount()==2){row=new LinearLayout(this);add(row,-2);}
             Series s=history[i];int j=s==null?6:s.last();
             boolean present=s!=null&&s.times[j]>0&&s.today.equals(LocalDate.now());
-            LinearLayout tile=new LinearLayout(this);tile.setOrientation(1);tile.setPadding(dp(12),dp(13),dp(10),dp(13));tile.setBackground(bg(0xff18263b,18));
+            LinearLayout tile=new LinearLayout(this);tile.setOrientation(1);tile.setPadding(dp(12),dp(compact?7:13),dp(10),dp(compact?7:13));tile.setBackground(bg(palette.surface,18));
             String value=present?s.labels[j]:"—";
             if(present&&(i==6||i==7))value=duration(Math.round(s.values[j]*60000));
             TextView big=tag(value,22,white);big.setTypeface(Typeface.DEFAULT_BOLD);
@@ -232,7 +242,7 @@ public class Main extends Activity{
  }
  void dialog(String name,View content){
     ScrollView sc=new ScrollView(this);sc.addView(content);
-    new AlertDialog.Builder(this).setTitle(name).setView(sc).setPositiveButton("Zavřít",null).show();
+    dialogBuilder().setTitle(name).setView(sc).setPositiveButton("Zavřít",null).show();
  }
  double[] hours(long[] ms){
     double[] data=new double[24];for(int i=0;i<24;i++)data[i]=ms[i]/60000.0;return data;
@@ -261,11 +271,11 @@ public class Main extends Activity{
     });
     if(selected.total>0){
         text(selected.visits+" otevření    ·    "+selected.unlocks+" odemknutí    ·    "+selected.apps.size()+" aplikací",15,gold);
-        text("Aktivita po hodinách",21,white);
+        if(d.getInt("charts",1)==1){text("Aktivita po hodinách",21,white);
         add(chart(hours(selected.hours),lilac,-1,false),dp(115));
         int hour=peak(selected.hours);
         text("Nejvíc času od "+hour+":00   ·   "+duration(selected.hours[hour]),15,muted);
-        text("Kategorie",21,white);
+        } text("Kategorie",21,white);
         List<String> categories=new ArrayList<>(selected.groups.keySet());
         categories.sort((a,b)->Long.compare(selected.groups.get(b),selected.groups.get(a)));
         for(String cat:categories){
@@ -273,12 +283,12 @@ public class Main extends Activity{
             text(cat+"    ·    "+duration(v)+"    ·    "+Math.round(v*100.0/selected.total)+" %",15,muted);
         }
         text("Aplikace",21,white);
-        segments(new String[]{"Čas","Otevření","Název"},sort,n->{sort=n;show();});
+        segments(new String[]{"Čas","Otevření","Název"},sort,n->{sort=n;d.edit().putInt("sort",n).apply();show();});
         ArrayList<Usage.App> list=new ArrayList<>(selected.apps);
         if(sort==1)list.sort((a,b)->Integer.compare(b.stats.visits,a.stats.visits));
         if(sort==2)list.sort((a,b)->a.label.compareToIgnoreCase(b.label));
         for(Usage.App a:list){
-            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(13),dp(11),dp(13),dp(11));row.setBackground(bg(0xff162438,17));
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(13),dp(11),dp(13),dp(11));row.setBackground(bg(palette.surface,17));
             ImageView icon=new ImageView(this);
             try{icon.setImageDrawable(getPackageManager().getApplicationIcon(a.key));}catch(Exception ignored){}
             row.addView(icon,dp(34),dp(34));
@@ -305,5 +315,164 @@ public class Main extends Activity{
     l.addView(chart(data,gold,day,false),-1,dp(125));
     for(int j=6;j>=0;j--)l.addView(tag(date(j)+"    "+(data[j]>0?duration(Math.round(data[j]*60000)):"—"),15,muted));
     dialog(a.label,l);
+ }
+ LinearLayout root,nav;
+ Forge palette;
+ boolean compact;
+ int mode;
+ protected void onSaveInstanceState(Bundle b){
+    super.onSaveInstanceState(b);b.putInt("tab",tab);b.putInt("mode",mode);b.putInt("type",type);b.putInt("day",day);
+ }
+ AlertDialog.Builder dialogBuilder(){
+    return new AlertDialog.Builder(this,palette.light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert);
+ }
+ void applyTheme(){
+    palette=new Forge(this,d.getInt("theme",0));
+    white=palette.text;muted=palette.dim;mint=palette.readable;
+    gold=Forge.mix(palette.second,white,.28f);lilac=gold;
+    for(int i=0;i<5;i++)accents[i]=i%2==0?mint:gold;
+    root.setBackgroundColor(palette.side);scroll.setBackground(palette.background());
+    compact=d.getInt("density",0)==1;
+    int pad=dp(compact?12:17);box.setPadding(pad,dp(9),pad,dp(18));
+    WindowInsetsController controls=getWindow().getInsetsController();
+    int flags=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+    if(controls!=null)controls.setSystemBarsAppearance(palette.light?flags:0,flags);
+ }
+ void header(){
+    LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);
+    GradientDrawable mark=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{palette.accent,palette.second});
+    mark.setCornerRadius(dp(13));
+    FrameLayout badge=new FrameLayout(this);badge.setBackground(mark);
+    badge.addView(new Forge.Icon(this,0,palette.ink),new FrameLayout.LayoutParams(dp(29),dp(29),Gravity.CENTER));
+    l.addView(badge,dp(42),dp(42));
+    LinearLayout title=new LinearLayout(this);title.setOrientation(1);title.setPadding(dp(12),0,0,0);
+    android.text.SpannableString logo=new android.text.SpannableString("WidgetForge");
+    logo.setSpan(new android.text.style.ForegroundColorSpan(mint),6,11,0);
+    TextView brand=tag("",21,white);brand.setText(logo);brand.setTypeface(Typeface.DEFAULT_BOLD);title.addView(brand);
+    title.addView(tag(new java.text.SimpleDateFormat("EEEE d. MMMM",new Locale("cs")).format(new Date()),13,muted));
+    l.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+    if(!privacy&&id==0){
+        TextView quick=tag("◐",26,mint);quick.setBackground(bg(palette.sel,24));quick.setContentDescription("Přepnout motiv");
+        quick.setOnClickListener(v->chooseTheme());l.addView(quick,dp(46),dp(46));
+    }
+    add(l,dp(60));
+ }
+ void navigation(){
+    nav.removeAllViews();nav.setBackgroundColor(palette.side);nav.setPadding(dp(6),dp(6),dp(6),dp(6));
+    String[] items={"Zdraví","Využití","Nastavení"};
+    for(int i=0;i<3;i++){
+        int n=i,col=tab==i?mint:muted;
+        LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setGravity(Gravity.CENTER);
+        if(tab==i)l.setBackground(bg(palette.sel,16));
+        l.setSelected(i==tab);
+        l.addView(new Forge.Icon(this,i,col),dp(25),dp(25));
+        TextView t=tag(items[i],13,col);t.setTypeface(Typeface.DEFAULT_BOLD);l.addView(t);
+        l.setOnClickListener(v->{tab=n;scroll.scrollTo(0,0);show();});
+        nav.addView(l,new LinearLayout.LayoutParams(0,dp(58),1));
+    }
+ }
+ void change(String key,int v){
+    d.edit().putInt(key,v).apply();show();
+    if(key.equals("theme")||key.equals("opacity"))Tiles.all(this);
+ }
+ void chooseTheme(){select("Motiv aplikace",Forge.names,(a,n)->change("theme",n));}
+ void settings(){
+    text("Nastavení",27,white);
+    text("Motiv  ·  "+Forge.names[d.getInt("theme",0)],16,mint);
+    for(int r=0;r<2;r++){
+        LinearLayout line=new LinearLayout(this);
+        for(int j=0;j<3;j++){
+            int n=3*r+j;Forge p=new Forge(this,n);
+            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);
+            GradientDrawable panel=bg(p.surface,15);boolean chosen=d.getInt("theme",0)==n;
+            panel.setStroke(dp(chosen?2:1),chosen?p.accent:p.border);card.setBackground(panel);
+            View strip=new View(this);
+            GradientDrawable brush=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{p.accent,p.second});
+            brush.setCornerRadius(dp(5));strip.setBackground(brush);card.addView(strip,dp(54),dp(9));
+            TextView label=tag((chosen?"✓ ":"")+Forge.names[n],14,p.text);label.setPadding(0,dp(7),0,0);card.addView(label);
+            card.setOnClickListener(v->change("theme",n));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(70),1);lp.setMargins(dp(3),0,dp(3),0);line.addView(card,lp);
+        }
+        add(line,-2);
+    }
+    button("Podle systému"+(d.getInt("theme",0)==6?"    ✓":""),false,()->change("theme",6));
+    text("Rozložení",21,white);
+    button("Po spuštění   ·   "+(d.getInt("start",0)==0?"Zdraví":"Využití"),false,()->select("Úvodní karta",new String[]{"Zdraví","Využití"},(a,n)->change("start",n)));
+    button("Kompaktní zobrazení   ·   "+(compact?"ano":"ne"),false,()->change("density",compact?0:1));
+    button("Grafy v přehledu   ·   "+(d.getInt("charts",1)==1?"ano":"ne"),false,()->change("charts",1-d.getInt("charts",1)));
+    button("Skupiny na kartě Zdraví",false,()->{
+        boolean[] enabled=new boolean[5];
+        for(int i=0;i<5;i++)enabled[i]=(d.getInt("hidden",0)&(1<<i))==0;
+        dialogBuilder().setTitle("Zobrazit skupiny").setMultiChoiceItems(titles,enabled,(a,n,on)->enabled[n]=on)
+            .setPositiveButton("Uložit",(a,b)->{int mask=0;for(int i=0;i<5;i++)if(!enabled[i])mask|=1<<i;change("hidden",mask);}).setNegativeButton("Zrušit",null).show();
+    });
+    button("Krytí widgetů   ·   "+d.getInt("opacity",100)+" %",false,()->select("Krytí pozadí",new String[]{"50 %","65 %","80 %","90 %","100 %"},(a,n)->change("opacity",new int[]{50,65,80,90,100}[n])));
+    text("Záloha a obnova",21,white);
+    text("Uloží se vzhled, cíle, limit, řazení a viditelnost skupin. Měření, historie aplikací, přístupy a umístění widgetů zůstávají v telefonu.",14,muted);
+    button("Uložit novou zálohu",true,()->filePicker(true));
+    if(d.contains("backupDocument")){
+        button("Aktualizovat poslední zálohu",false,()->{
+            Uri destination=Uri.parse(d.getString("backupDocument",""));
+            dialogBuilder().setTitle("Přepsat poslední zálohu?").setMessage("Původní nastavení v souboru zvoleném přes správce souborů nahradí aktuální předvolby.").setPositiveButton("Přepsat",(a,n)->transfer(destination,81)).setNegativeButton("Zrušit",null).show();
+        });
+        button("Odpojit soubor zálohy",false,()->{disconnect();show();});
+    }
+    button("Sdílet do pCloudu nebo OneDrivu",false,this::shareBackup);
+    button("Obnovit ze souboru",false,()->filePicker(false));
+    text("Ve sdílení vyber nainstalovaný cloud. Uložíš-li zálohu přes správce souborů, můžeš ji u podporovaných úložišť později přepsat. Pokud ve výběru souborů chybí, před obnovou stáhni zálohu do telefonu.",14,muted);
+ }
+ void filePicker(boolean save){
+    Intent i=new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+    i.addCategory(Intent.CATEGORY_OPENABLE).setType(save?"application/octet-stream":"*/*");
+    if(save)i.putExtra(Intent.EXTRA_TITLE,Backup.NAME).addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+    try{startActivityForResult(i,save?81:82);}catch(ActivityNotFoundException e){notice("Chybí správce souborů.");}
+ }
+ void notice(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
+ void shareBackup(){
+    try(OutputStream out=new FileOutputStream(new File(getCacheDir(),Backup.NAME))){
+        SettingsFile.write(out,Backup.values(d));
+    }catch(IOException e){notice("Zálohu nelze vytvořit.");return;}
+    Intent send=new Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM,Backup.URI);
+    send.setClipData(ClipData.newRawUri(Backup.NAME,Backup.URI));send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    open(Intent.createChooser(send,"Uložit zálohu do…"));
+ }
+ protected void onActivityResult(int request,int result,Intent data){
+    super.onActivityResult(request,result,data);
+    if((request!=81&&request!=82)||result!=RESULT_OK||data==null||data.getData()==null)return;
+    Uri uri=data.getData();
+    if(!"content".equals(uri.getScheme()))return;
+    transfer(uri,request);
+ }
+ void disconnect(){
+    String old=d.getString("backupDocument",null);
+    if(old!=null)try{getContentResolver().releasePersistableUriPermission(Uri.parse(old),Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}
+    d.edit().remove("backupDocument").apply();
+ }
+ void transfer(Uri uri,int request){
+    new Thread(()->{
+        try{
+            if(request==81){
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){SettingsFile.write(out,Backup.values(d));}
+                runOnUiThread(()->{
+                    if(!uri.toString().equals(d.getString("backupDocument",null))){
+                        disconnect();
+                        try{
+                            getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                            d.edit().putString("backupDocument",uri.toString()).apply();
+                        }catch(SecurityException ignored){}
+                    }
+                    if(!isFinishing()&&!isDestroyed()){show();notice("Záloha uložena.");}
+                });
+            }else{
+                int[] v;
+                try(InputStream in=getContentResolver().openInputStream(uri)){v=SettingsFile.read(in);}
+                runOnUiThread(()->{
+                    if(isFinishing()||isDestroyed())return;
+                    dialogBuilder().setTitle("Obnovit nastavení?").setMessage("Motiv "+Forge.names[v[0]]+" • "+v[1]+" kroků • limit "+v[2]+" min\nAktuální předvolby se přepíšou.")
+                        .setNegativeButton("Zrušit",null).setPositiveButton("Obnovit",(a,k)->{Backup.apply(d,v);sort=v[4];show();Tiles.all(this);notice("Nastavení obnoveno.");}).show();
+                });
+            }
+        }catch(Exception e){runOnUiThread(()->notice(request==81?"Uložení se nezdařilo.":"Zálohu nelze načíst. Nastavení se nezměnilo."));}
+    }).start();
  }
 }

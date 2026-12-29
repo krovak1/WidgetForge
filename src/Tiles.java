@@ -9,7 +9,6 @@ import android.widget.*;
 import java.util.*;
 import static cz.krovak.widgetforge.Data.*;
 public class Tiles extends AppWidgetProvider{
- static int[] colors={0xff74efc2,0xffff91a8,0xff88ccff,0xffc7adff,0xff74efc2,0xffffd189};
  static int[] ids(Context c){return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,Tiles.class));}
  static void all(Context c){for(int id:ids(c))update(c,id);}
  public void onUpdate(Context c,AppWidgetManager m,int[] ids){
@@ -17,7 +16,7 @@ public class Tiles extends AppWidgetProvider{
  queue.execute(()->{try{load(app,false);all(app);}finally{r.finish();}});
  }
  public void onDisabled(Context c){c.getSystemService(android.app.job.JobScheduler.class).cancel(71);}
- public void onDeleted(Context c,int[] list){for(int id:list)prefs(c).edit().remove("type"+id).remove("light"+id).apply();}
+ public void onDeleted(Context c,int[] list){for(int id:list)prefs(c).edit().remove("type"+id).remove("mode"+id).remove("light"+id).apply();}
  public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,Bundle b){update(c,id);}
  static void update(Context c,int id){
  AppWidgetManager m=AppWidgetManager.getInstance(c);Bundle b=m.getAppWidgetOptions(id);
@@ -27,7 +26,7 @@ public class Tiles extends AppWidgetProvider{
  for(SizeF s:sizes){
  if(map.size()>=4)break;
  int type=prefs(c).getInt("type"+id,4);
- Card a=new Card(c,type,Math.max(76,(int)s.getWidth()),Math.max(38,(int)s.getHeight()),prefs(c).getBoolean("light"+id,false));
+ Card a=new Card(c,type,Math.max(76,(int)s.getWidth()),Math.max(38,(int)s.getHeight()),Forge.widgetMode(prefs(c),id));
  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.tile);
  v.setImageViewBitmap(R.id.tile,a.bitmap);v.setContentDescription(R.id.tile,a.desc.toString());
  v.setOnClickPendingIntent(R.id.tile,PendingIntent.getActivity(c,id,new Intent(c,Main.class).putExtra("edit",id),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
@@ -48,12 +47,13 @@ public class Tiles extends AppWidgetProvider{
  void bar(float x,float y,float width,float f,int color){
  p.setColor(track);g.drawRoundRect(x,y,x+width,y+4,2,2,p);p.setColor(color);g.drawRoundRect(x,y,x+width*Math.min(1,f),y+4,2,2,p);
  }
- Card(Context ctx,int type,int w,int h,boolean light){
+ Card(Context ctx,int type,int w,int h,int mode){
  c=ctx;d=prefs(c);float scale=Math.min(3f,(float)Math.sqrt(110000.0/w/h));
  bitmap=Bitmap.createBitmap((int)(w*scale),(int)(h*scale),Bitmap.Config.ARGB_8888);g=new Canvas(bitmap);g.scale(scale,scale);
- fg=light?0xff15243b:0xfff6f9ff;sub=light?0xff435567:0xffb2c3d6;track=light?0x21000000:0x30ffffff;
- ac=light?0xff006657:colors[type%colors.length];
- p.setShader(new LinearGradient(0,0,w,h,light?0xfff6fffe:0xff1d2c41,light?0xffdce9f3:0xff0e1524,Shader.TileMode.CLAMP));
+ Forge theme=new Forge(ctx,mode==7?d.getInt("theme",0):mode);
+ fg=theme.text;sub=theme.dim;track=theme.border;ac=theme.readable;
+ int mask=0xffffff | (Math.round(255*d.getInt("opacity",100)/100f)<<24);
+ p.setShader(new LinearGradient(0,0,w,h,theme.sel&mask,theme.surface&mask,Shader.TileMode.CLAMP));
  g.drawRoundRect(0,0,w,h,Math.min(23,h/3),Math.min(23,h/3),p);p.setShader(null);
  float x=w<135?9:15,room=w-2*x;
  if(type!=4&&type!=5){
@@ -75,7 +75,7 @@ public class Tiles extends AppWidgetProvider{
  float cw=room/cols,rh=(float)h/(n/cols);
  for(int i=0;i<n;i++){
  float xx=x+i%cols*cw,yy=i/cols*rh;
- label(names[i],xx,yy+rh*.23f,Math.min(14,rh*.26f),light?ac:colors[i],cw-3,true);
+ label(names[i],xx,yy+rh*.23f,Math.min(14,rh*.26f),ac,cw-3,true);
  label(val(i)+(i==2?" %":i==3?" km":""),xx,yy+rh*.59f,Math.min(35,rh*.39f),fg,cw-4,true);
  if(rh>=69)label(stamp(i),xx,yy+rh*.84f,11,sub,cw-4,false);
  }
