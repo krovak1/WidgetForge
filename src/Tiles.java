@@ -43,20 +43,20 @@ public class Tiles extends AppWidgetProvider{
  if(p.measureText(s)>width){p.setTextSize(Math.max(size*.73f,size*width/p.measureText(s)));if(p.measureText(s)>width)s=s.substring(0,p.breakText(s,true,Math.max(0,width-p.measureText("…")),null))+"…";}
  g.drawText(s,x,y-(p.ascent()+p.descent())/2,p);
  }
- String val(int i){return !has(c,i)||((i==0||i==3)&&d.getLong("t"+i,0)<midnight())?"—":d.getString("v"+i,"—");}
+ String val(int i){return !has(c,i)||(daily(i)&&d.getLong("t"+i,0)<midnight())?"—":d.getString("v"+i,"—");}
  String stamp(int i){return !has(c,i)?"Povolit přístup":d.getBoolean("err"+i,false)?"Chyba čtení":val(i).equals("—")?"Bez dat":time(d.getLong("t"+i,0));}
  void bar(float x,float y,float width,float f,int color){
  p.setColor(track);g.drawRoundRect(x,y,x+width,y+4,2,2,p);p.setColor(color);g.drawRoundRect(x,y,x+width*Math.min(1,f),y+4,2,2,p);
  }
  Card(Context ctx,int type,int w,int h,boolean light){
- c=ctx;d=prefs(c);float scale=Math.min(3f,(float)Math.sqrt(215000.0/w/h));
+ c=ctx;d=prefs(c);float scale=Math.min(3f,(float)Math.sqrt(110000.0/w/h));
  bitmap=Bitmap.createBitmap((int)(w*scale),(int)(h*scale),Bitmap.Config.ARGB_8888);g=new Canvas(bitmap);g.scale(scale,scale);
  fg=light?0xff15243b:0xfff6f9ff;sub=light?0xff435567:0xffb2c3d6;track=light?0x21000000:0x30ffffff;
- ac=light?0xff006657:colors[type];
+ ac=light?0xff006657:colors[type%colors.length];
  p.setShader(new LinearGradient(0,0,w,h,light?0xfff6fffe:0xff1d2c41,light?0xffdce9f3:0xff0e1524,Shader.TileMode.CLAMP));
  g.drawRoundRect(0,0,w,h,Math.min(23,h/3),Math.min(23,h/3),p);p.setShader(null);
  float x=w<135?9:15,room=w-2*x;
- if(type<4){
+ if(type!=4&&type!=5){
  boolean big=h>=94;
  float sz=Math.min(w*.24f,Math.min(56,h*.41f));
  label(names[type],x,h*.19f,Math.min(16,h*.26f),ac,room*.58f,true);
@@ -65,7 +65,7 @@ public class Tiles extends AppWidgetProvider{
  label(val(type),x,y,sz,fg,room*.63f,true);
  label(units[type],x+room*.65f,y,14,sub,room*.35f,false);
  if(big){
- String note=type==0?"Cíl  "+d.getInt("goal",10000):type==3?"Dnes":"Poslední měření";
+ String note=type==0?"Cíl  "+d.getInt("goal",10000):daily(type)?"Dnes":"Poslední měření";
  label(note,x,h*.78f,13,sub,room,false);
  if(type==0)bar(x,h*.89f,room,val(0).equals("—")?0:Float.parseFloat(val(0))/d.getInt("goal",10000),ac);
  }

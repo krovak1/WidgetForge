@@ -9,6 +9,9 @@ import android.os.*;
 import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
+import java.time.LocalDate;
+import java.util.*;
+import static cz.krovak.widgetforge.Data.names;
 import static cz.krovak.widgetforge.Data.*;
 public class Main extends Activity{
  LinearLayout box;ScrollView scroll;SharedPreferences d;int id,type=4;boolean config,light,privacy;
@@ -27,9 +30,9 @@ public class Main extends Activity{
  scroll.setOnApplyWindowInsetsListener((v,in)->{android.graphics.Insets a=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(a.left,a.top,a.right,a.bottom);return in;});
  box.setPadding(dp(18),dp(12),dp(18),dp(36));setContentView(scroll);show();
  }
- public void onResume(){super.onResume();if(!privacy)refresh();}
+ public void onResume(){super.onResume();if(!privacy){refresh();};}
  public void onRequestPermissionsResult(int code,String[] p,int[] result){super.onRequestPermissionsResult(code,p,result);refresh();}
- void refresh(){queue.execute(()->{load(this,true);Tiles.all(this);runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())show();});});}
+ boolean busy; void refresh(){if(busy){show();return;}busy=true;show();queue.execute(()->{load(this,true);Tiles.all(this);runOnUiThread(()->{busy=false;if(!isDestroyed()&&!isFinishing())show();});});}
  void add(View v,int height){LinearLayout.LayoutParams l=new LinearLayout.LayoutParams(-1,height);l.bottomMargin=dp(10);box.addView(v,l);}
  TextView text(String s,int size,int color){
  TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setLineSpacing(0,1.08f);if(size>=20)v.setTypeface(Typeface.DEFAULT_BOLD);add(v,-2);return v;
@@ -59,30 +62,248 @@ public class Main extends Activity{
  text("Velikost od 2 × 1 do 5 × 4 upravíš podržením widgetu na ploše. Na nejmenší kartě Zdraví se zobrazí kroky a tep.",14,muted);
  if(!config)button("Otevřít přehled",false,()->{startActivity(new Intent(this,Main.class));finish();});
  }else{
- text("Můj den",32,white);preview(4,180);
- int goal=d.getInt("goal",10000);
- button("Denní cíl   ·   "+goal+" kroků    ▾",false,()->select("Denní cíl",new String[]{"3 000","5 000","7 500","10 000","12 000","15 000"},(a,n)->{d.edit().putInt("goal",new int[]{3000,5000,7500,10000,12000,15000}[n]).apply();Tiles.all(this);show();}));
- text("Čas v aplikacích",22,white);preview(5,Math.min(450,45+40*Math.max(1,d.getInt("count",0))));
- text("Odhad od půlnoci podle aktivity v popředí. Při rozdělené obrazovce se může lišit od systémového přehledu.",14,muted);
- button("Obnovit údaje",true,()->{refresh();Toast.makeText(this,"Načítám údaje…",0).show();});
- text("Widgety na ploše",22,white);
- text("Podrž prázdné místo na ploše, vyber Widgety → WidgetForge a zvol obsah a motiv. Přidat můžeš více widgetů. Klepnutím na widget ho upravíš.",15,muted);
+    tabs();
+    if(tab==0)healthPage();else usagePage();
  }
- text("Připojení",23,white);
- int n=0;for(int i=0;i<4;i++)if(has(this,i))n++;
- button("Health Connect   ·   "+n+" ze 4",n==0,()->{
- java.util.ArrayList<String> req=new java.util.ArrayList<>();for(int i=0;i<4;i++)if(!has(this,i))req.add(permission(i));
- if(req.isEmpty())health();else requestPermissions(req.toArray(new String[0]),1);});
- button("Čtení na pozadí   ·   "+(has(this,4)?"povoleno":"nastavit"),false,()->{
- if(has(this,4)||!backgroundAvailable()){health();return;}
- requestPermissions(new String[]{permission(4)},2);});
- text("Pokud telefon nabízí čtení na pozadí, povol ho po připojení Health Connect. Bez něj se zdraví obnoví při otevření aplikace. Android může interval 15 minut prodloužit.",14,muted);
- button("Nastavení Health Connect",false,this::health);
- button("Využití aplikací   ·   "+(usage(this)?"povoleno":"povolit"),false,()->open(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
+ button(busy?"Načítám…":"↻   Obnovit přehled",false,this::refresh);
+ if(tab==0){
+    text("Zdroje a přístup",22,white);
+    text("Spánek se počítá od půlnoci. Část před půlnocí patří do předchozího dne. Pomlčka znamená chybějící údaje.",14,muted);
+    button("Vybrat údaje z Health Connect",false,()->choose(-1));
+    button("Čtení na pozadí   ·   "+(has(this,BG)?"povoleno":"nastavit"),false,()->{
+        if(has(this,BG)||!backgroundAvailable()){health();return;}
+        requestPermissions(new String[]{permission(BG)},2);
+    });
+    text("Při přidání widgetu plánuje Android obnovu po 15 minutách. Bez oprávnění na pozadí se zdraví obnoví při otevření aplikace.",14,muted);
+    button("Spravovat Health Connect",false,this::health);
  button("Huawei Health   ·   jak propojit",false,()->new AlertDialog.Builder(this).setTitle("Huawei Health přes Health Sync").setMessage("1. Synchronizuj hodinky v Huawei Health.\n\n2. V samostatné aplikaci Health Sync zvol zdroj Huawei Health a cíl Health Connect. Schval přístup a vyber dostupné údaje. Služba může být placená.\n\n3. Po synchronizaci ověř záznamy v Health Connect a povol WidgetForge jejich čtení.\n\nWidgety čtou všechny povolené zdroje, včetně přenesených dat Huawei.").setPositiveButton("Web Health Sync",(a,k)->open(new Intent(Intent.ACTION_VIEW,Uri.parse("https://healthsync.app/")))).setNegativeButton("Zavřít",null).show());
+    for(String pkg:new String[]{"com.huawei.health","nl.appyhapps.healthsync"}){
+        Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
+        if(launch!=null)button(pkg.startsWith("com.")?"Otevřít Huawei Health":"Otevřít Health Sync",false,()->open(launch));
+    }
+ }
+ text("Widgety",21,white);
+ text("Podrž plochu a vyber Widgety → WidgetForge. Přidej více karet a měň jejich velikost. Klepnutím na widget změníš obsah i motiv.",14,muted);
  policy();scroll.post(()->scroll.scrollTo(0,pos));
  }
- boolean backgroundAvailable(){try{getPackageManager().getPermissionInfo(permission(4),0);return true;}catch(Exception ex){return false;}}
+ boolean backgroundAvailable(){try{getPackageManager().getPermissionInfo(permission(BG),0);return true;}catch(Exception ex){return false;}}
  void health(){open(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"));}
- void policy(){text("Data zůstávají v telefonu",19,mint);text("WidgetForge ukládá místně poslední hodnoty pro widgety a přehled času v aplikacích. Kroky a vzdálenost jsou za dnešek, tep a SpO₂ z posledních 7 dní. Pomlčka značí chybějící údaj. Na ploše mohou údaje vidět další lidé. Oprávnění lze odebrat v nastavení Androidu a uložená data smazat vymazáním úložiště aplikace. Aplikace nemá přístup k internetu.",15,muted);}
+ void policy(){
+    text("Soukromí",20,mint);
+    text("WidgetForge čte pouze povolené kategorie pro grafy a widgety. Poslední hodnoty a dnešní žebříček ukládá v telefonu. Týdenní detail drží v paměti. Aplikace nemá oprávnění k internetu. Na ploše mohou údaje vidět další lidé. Přístup lze odebrat v nastavení Androidu a uložené údaje smazat vymazáním úložiště aplikace.",14,muted);
+ }
+ int tab=0,day=6,sort=0;
+ int gold=0xffffca84,lilac=0xffbeaaff;
+ final String[] titles={"Pohyb a spánek","Srdce a dýchání","Měření","Tělesné složení","Strava a pití"};
+ final int[][] groups={{0,3,6,7,8,9,10,11},{1,2,12,13,14,15,32,33,34},{16,17,18},{19,20,21,22,23,24},{25,26,27,28,29,30,31}};
+ final int[] accents={0xff74efc2,0xffff94ab,0xff85c9ff,0xffcbb0ff,0xffffcb87};
+ void choose(int group){
+    LinkedHashMap<String,String> opts=new LinkedHashMap<>();
+    for(int j=0;j<groups.length;j++)if(group<0||group==j)
+        for(int i:groups[j])if(!has(this,i))opts.putIfAbsent(permission(i),i==26?"Výživa a živiny":names[i]);
+    if(opts.isEmpty()){health();return;}
+    boolean[] chosen=new boolean[opts.size()];
+    new AlertDialog.Builder(this).setTitle("Co chceš sledovat?")
+        .setMultiChoiceItems(opts.values().toArray(new String[0]),chosen,(a,k,on)->chosen[k]=on)
+        .setPositiveButton("Povolit vybrané",(a,b)->{
+            ArrayList<String> req=new ArrayList<>();int j=0;
+            for(String key:opts.keySet())if(chosen[j++])req.add(key);
+            if(!req.isEmpty())requestPermissions(req.toArray(new String[0]),1);
+        }).setNegativeButton("Zavřít",null).show();
+ }
+ GradientDrawable bg(int color,int radius){
+    GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;
+ }
+ TextView tag(String s,int size,int color){
+    TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);t.setGravity(Gravity.CENTER);
+    return t;
+ }
+ void segments(String[] options,int current,java.util.function.IntConsumer change){
+    LinearLayout l=new LinearLayout(this);l.setBackground(bg(0xff162236,24));l.setPadding(dp(4),dp(4),dp(4),dp(4));
+    for(int i=0;i<options.length;i++){
+        int n=i;TextView t=tag(options[i],options.length==2?17:14,i==current?0xff0a1525:muted);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        if(i==current)t.setBackground(bg(tab==0?mint:gold,21));
+        t.setOnClickListener(v->change.accept(n));
+        l.addView(t,new LinearLayout.LayoutParams(0,dp(48),1));
+    }
+    add(l,-2);
+ }
+ void tabs(){segments(new String[]{"Zdraví","Využití"},tab,n->{tab=n;scroll.scrollTo(0,0);show();});}
+ String date(int index){return LocalDate.now().minusDays(6-index).format(java.time.format.DateTimeFormatter.ofPattern("EEE d. M.",new Locale("cs")));}
+ void hero(String title,String value,String caption,int color,double fraction,Runnable action){
+    LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);l.setPadding(dp(18),dp(19),dp(15),dp(19));
+    GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{tab==0?0xff163d40:0xff463429,0xff182336});
+    bg.setCornerRadius(dp(26));l.setBackground(bg);
+    LinearLayout col=new LinearLayout(this);col.setOrientation(1);
+    TextView a=tag(title,14,color),b=tag(value,30,white),f=tag(caption,14,muted);
+    b.setTypeface(Typeface.DEFAULT_BOLD);b.setPadding(0,dp(5),0,dp(5));
+    for(TextView t:new TextView[]{a,b,f}){t.setGravity(Gravity.START);col.addView(t);}
+    l.addView(col,new LinearLayout.LayoutParams(0,-2,1));
+    View ring=new View(this){
+        protected void onDraw(Canvas c){
+            float w=getWidth(),p=dp(6);
+            Paint pen=new Paint(1);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(dp(9));pen.setStrokeCap(Paint.Cap.ROUND);
+            pen.setColor(0x20ffffff);c.drawCircle(w/2,w/2,w/2-p,pen);
+            pen.setColor(color);c.drawArc(p,p,w-p,w-p,-90,(float)(360*Math.min(1,Math.max(0,fraction))),false,pen);
+            pen.setStyle(Paint.Style.FILL);pen.setTextSize(dp(16));pen.setTextAlign(Paint.Align.CENTER);pen.setTypeface(Typeface.DEFAULT_BOLD);
+            c.drawText(fraction<0?"—":Math.round(fraction*100)+" %",w/2,w/2+dp(5),pen);
+        }
+    };
+    ring.setContentDescription(fraction<0?"Bez dat":Math.round(fraction*100)+" %");
+    l.addView(ring,dp(86),dp(86));l.setOnClickListener(v->action.run());add(l,-2);
+ }
+ View chart(double[] vals,int color,int selected,boolean interactive){
+    View v=new View(this){
+        protected void onDraw(Canvas c){
+            float slot=getWidth()/(float)vals.length,base=getHeight()-dp(25),max=1;
+            for(double d:vals)max=Math.max(max,(float)d);
+            Paint p=new Paint(1);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(dp(11));
+            for(int i=0;i<vals.length;i++){
+                float mid=slot*(i+.5f),half=slot*.31f;
+                p.setColor(0x15ffffff);c.drawRoundRect(mid-half,dp(9),mid+half,base,half,half,p);
+                p.setColor(selected<0||selected==i?color:0xff55738a);
+                if(vals[i]>0)c.drawRoundRect(mid-half,base-Math.max(dp(4),(base-dp(10))*(float)(vals[i]/max)),mid+half,base,half,half,p);
+                p.setColor(selected==i?color:muted);
+                if(vals.length==7||i%4==0)c.drawText(vals.length==7?date(i).split(" ")[0]:""+i,mid,getHeight()-dp(7),p);
+            }
+        }
+        public boolean onTouchEvent(android.view.MotionEvent e){
+            if(!interactive)return false;
+            if(e.getAction()==android.view.MotionEvent.ACTION_UP){
+                day=Math.max(0,Math.min(6,(int)(7*e.getX()/getWidth())));performClick();show();
+            }
+            return true;
+        }
+    };
+    v.setBackground(bg(0xff142035,18));return v;
+ }
+ void healthPage(){
+    int goal=d.getInt("goal",10000);
+    Series steps=has(this,0)?history[0]:null;
+    boolean ok=steps!=null&&steps.times[6]>0&&steps.today.equals(LocalDate.now());
+    hero("KROKY  /  DNES",ok?steps.labels[6]:"—","Cíl  "+goal+"   ·   upravit",mint,ok?steps.values[6]/goal:-1,
+        ()->select("Denní cíl",new String[]{"3 000","5 000","7 500","10 000","12 000","15 000"},(a,n)->{d.edit().putInt("goal",new int[]{3000,5000,7500,10000,12000,15000}[n]).apply();Tiles.all(this);show();}));
+    if(steps!=null&&steps.today.equals(LocalDate.now())){add(chart(steps.values,mint,6,false),dp(114));}
+    else if(!has(this,0))button("Propojit Health Connect",true,()->choose(-1));
+    text(busy?"Načítám měření…":"Klepnutím na údaj otevřeš posledních 7 dní.",14,muted);
+    for(int g=0;g<groups.length;g++){
+        int group=g;int color=accents[g];
+        text(titles[g],21,color);boolean missing=false;LinearLayout row=null;
+        for(int i:groups[g]){
+            if(!has(this,i)){missing=true;continue;}
+            if(row==null||row.getChildCount()==2){row=new LinearLayout(this);add(row,-2);}
+            Series s=history[i];int j=s==null?6:s.last();
+            boolean present=s!=null&&s.times[j]>0&&s.today.equals(LocalDate.now());
+            LinearLayout tile=new LinearLayout(this);tile.setOrientation(1);tile.setPadding(dp(12),dp(13),dp(10),dp(13));tile.setBackground(bg(0xff18263b,18));
+            String value=present?s.labels[j]:"—";
+            if(present&&(i==6||i==7))value=duration(Math.round(s.values[j]*60000));
+            TextView big=tag(value,22,white);big.setTypeface(Typeface.DEFAULT_BOLD);
+            String note=d.getBoolean("err"+i,false)?"Chyba obnovy":!present?"Bez dat":daily(i)?"Dnes":time(s.times[j]);
+            for(TextView t:new TextView[]{tag(names[i],14,color),big,tag((i==6||i==7?"":units[i]+"  ·  ")+note,12,muted)}){
+                t.setGravity(Gravity.START);tile.addView(t);
+            }
+            tile.setOnClickListener(v->detail(i,color));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(3),0,dp(3),0);row.addView(tile,lp);
+        }
+        if(missing)button("＋   Vybrat údaje",false,()->choose(group));
+    }
+ }
+ void detail(int i,int color){
+    Series s=history[i];
+    if(s==null||!has(this,i)||!s.today.equals(LocalDate.now())){Toast.makeText(this,"Zkontroluj oprávnění a obnov údaje.",0).show();return;}
+    LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(20),dp(8),dp(20),dp(12));
+    l.addView(chart(s.values,color,-1,false),-1,dp(135));
+    StringBuilder body=new StringBuilder();Set<String> sources=new LinkedHashSet<>();
+    for(int j=6;j>=0;j--){
+        body.append(date(j)).append("     ").append(s.labels[j]);
+        if(s.times[j]>0){
+            body.append(" ").append(units[i]);
+            if(!daily(i))body.append("   ·   ").append(time(s.times[j]));
+            if(!s.origins[j].isEmpty())sources.add(s.origins[j]);
+        }
+        body.append("\n");
+    }
+    body.append(daily(i)?"\nDenní hodnoty podle kalendářního dne.":"\nPoslední dostupné měření každého dne.");
+    if(i==16)body.append(" Graf ukazuje systolický tlak.");
+    if(!sources.isEmpty())body.append("\n\nZdroj dat\n").append(String.join("\n",sources));
+    TextView t=tag(body.toString(),15,white);t.setGravity(Gravity.START);t.setLineSpacing(dp(4),1);l.addView(t);
+    dialog(names[i],l);
+ }
+ void dialog(String name,View content){
+    ScrollView sc=new ScrollView(this);sc.addView(content);
+    new AlertDialog.Builder(this).setTitle(name).setView(sc).setPositiveButton("Zavřít",null).show();
+ }
+ double[] hours(long[] ms){
+    double[] data=new double[24];for(int i=0;i<24;i++)data[i]=ms[i]/60000.0;return data;
+ }
+ int peak(long[] ms){int p=0;for(int i=1;i<24;i++)if(ms[i]>ms[p])p=i;return p;}
+ void usagePage(){
+    Usage.Day[] week=Usage.week;
+    if(!usage(this)){
+        text("Čas v aplikacích",26,white);
+        text("Povol přístup ke statistikám využití. Uvidíš denní přehled, aktivitu po hodinách i detail aplikací.",16,muted);
+        button("Povolit využití",true,()->open(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));return;
+    }
+    if(week==null||d.getLong("usageTime",0)<midnight()){text(busy?"Načítám statistiky…":"Údaje nejsou dostupné. Zkus obnovu.",16,muted);return;}
+    Usage.Day selected=week[day];
+    long limit=d.getInt("limit",180)*60000L;
+    hero(day==6?"DNES  /  APLIKACE":date(day),selected.total==0?"—":duration(selected.total),
+        "Limit  "+duration(limit)+"   ·   upravit",gold,selected.total==0?-1:(double)selected.total/limit,
+        ()->select("Orientační limit bez blokování",new String[]{"30 min","1 h","1 h 30 min","2 h","3 h","4 h","5 h","6 h"},(a,n)->{
+            d.edit().putInt("limit",new int[]{30,60,90,120,180,240,300,360}[n]).apply();show();}));
+    double[] series=new double[7];
+    for(int j=0;j<7;j++)series[j]=week[j].total/60000.0;
+    add(chart(series,gold,day,true),dp(115));
+    button("Vybrat den   ·   "+date(day)+"    ▾",false,()->{
+        String[] list=new String[7];for(int j=0;j<7;j++)list[j]=date(j)+"   ·   "+(week[j].total==0?"—":duration(week[j].total));
+        select("Posledních 7 dní",list,(a,n)->{day=n;show();});
+    });
+    if(selected.total>0){
+        text(selected.visits+" otevření    ·    "+selected.unlocks+" odemknutí    ·    "+selected.apps.size()+" aplikací",15,gold);
+        text("Aktivita po hodinách",21,white);
+        add(chart(hours(selected.hours),lilac,-1,false),dp(115));
+        int hour=peak(selected.hours);
+        text("Nejvíc času od "+hour+":00   ·   "+duration(selected.hours[hour]),15,muted);
+        text("Kategorie",21,white);
+        List<String> categories=new ArrayList<>(selected.groups.keySet());
+        categories.sort((a,b)->Long.compare(selected.groups.get(b),selected.groups.get(a)));
+        for(String cat:categories){
+            long v=selected.groups.get(cat);
+            text(cat+"    ·    "+duration(v)+"    ·    "+Math.round(v*100.0/selected.total)+" %",15,muted);
+        }
+        text("Aplikace",21,white);
+        segments(new String[]{"Čas","Otevření","Název"},sort,n->{sort=n;show();});
+        ArrayList<Usage.App> list=new ArrayList<>(selected.apps);
+        if(sort==1)list.sort((a,b)->Integer.compare(b.stats.visits,a.stats.visits));
+        if(sort==2)list.sort((a,b)->a.label.compareToIgnoreCase(b.label));
+        for(Usage.App a:list){
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(13),dp(11),dp(13),dp(11));row.setBackground(bg(0xff162438,17));
+            ImageView icon=new ImageView(this);
+            try{icon.setImageDrawable(getPackageManager().getApplicationIcon(a.key));}catch(Exception ignored){}
+            row.addView(icon,dp(34),dp(34));
+            LinearLayout info=new LinearLayout(this);info.setOrientation(1);info.setPadding(dp(12),0,dp(8),0);
+            TextView title=tag(a.label,16,white);title.setGravity(Gravity.START);title.setTypeface(Typeface.DEFAULT_BOLD);info.addView(title);
+            TextView visits=tag(a.stats.visits+" otevření",13,muted);visits.setGravity(Gravity.START);info.addView(visits);
+            row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            row.addView(tag(duration(a.stats.total),15,gold));
+            row.setOnClickListener(v->appDetail(week,a));add(row,-2);
+        }
+    }else text("Pro tento den nejsou dostupné záznamy.",16,muted);
+    text("Odhad pro spustitelné aplikace podle událostí v popředí. Přechody mezi obrazovkami mohou přidat otevření. Android může uchovávat kratší historii. Limit aplikace neblokuje.",14,muted);
+    button("Spravovat přístup",false,()->open(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
+ }
+ void appDetail(Usage.Day[] week,Usage.App a){
+    LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(20),dp(14),dp(20),dp(14));
+    l.addView(tag(date(day)+"    ·    "+a.category,15,gold));
+    l.addView(tag(duration(a.stats.total)+"   ·   "+a.stats.visits+" otevření",18,white));
+    l.addView(tag("Nejdelší úsek   "+duration(a.stats.longest),15,muted));
+    l.addView(chart(hours(a.stats.hours),lilac,-1,false),-1,dp(110));
+    double[] data=new double[7];long sum=0;
+    for(int j=0;j<7;j++)for(Usage.App x:week[j].apps)if(a.key.equals(x.key)){data[j]=x.stats.total/60000.0;sum+=x.stats.total;}
+    l.addView(tag("Za dostupné dny   ·   "+duration(sum),16,white));
+    l.addView(chart(data,gold,day,false),-1,dp(125));
+    for(int j=6;j>=0;j--)l.addView(tag(date(j)+"    "+(data[j]>0?duration(Math.round(data[j]*60000)):"—"),15,muted));
+    dialog(a.label,l);
+ }
 }
