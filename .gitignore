@@ -1,0 +1,10 @@
+out/
+env
+run
+pass
+*.p12
+*.jks
+*.keystore
+*.idsig
+.env
+local.properties
