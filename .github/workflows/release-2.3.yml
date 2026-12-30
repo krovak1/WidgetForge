@@ -1,0 +1,20 @@
+name: WidgetForge 2.3
+on:
+  push:
+    branches: [main]
+    paths: ['apk/WidgetForge-2.3.apk']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Ověření a vydání podepsaného APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '192eb0075d17d69306e7ce664389eb009c4d0a3b6f015431d5c4673a827cf65a  apk/WidgetForge-2.3.apk' | sha256sum -c -
+          gh release create v2.3 apk/WidgetForge-2.3.apk --target "$GITHUB_SHA" --title "WidgetForge 2.3" --notes "21 responzivních widgetů pro Android 14 a novější. Nový widget Obrazovka a aplikace ukazuje odhad času u obrazovky, odemknutí, hodinový graf a nejpoužívanější aplikace s ikonami a časy. Aktualizaci lze nainstalovat přes předchozí verzi."

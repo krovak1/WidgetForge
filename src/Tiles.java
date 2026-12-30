@@ -28,7 +28,8 @@ public class Tiles extends AppWidgetProvider{
  public static class W17 extends Tiles {}
  public static class W18 extends Tiles {}
  public static class W19 extends Tiles {}
- static final Class<?>[] providers={Tiles.class,W1.class,W2.class,W3.class,W4.class,W5.class,W6.class,W7.class,W8.class,W9.class,W10.class,W11.class,W12.class,W13.class,W14.class,W15.class,W16.class,W17.class,W18.class,W19.class};
+ public static class W20 extends Tiles {}
+ static final Class<?>[] providers={Tiles.class,W1.class,W2.class,W3.class,W4.class,W5.class,W6.class,W7.class,W8.class,W9.class,W10.class,W11.class,W12.class,W13.class,W14.class,W15.class,W16.class,W17.class,W18.class,W19.class,W20.class};
  static int[] ids(Context c){
     AppWidgetManager manager=AppWidgetManager.getInstance(c);
     ArrayList<Integer> list=new ArrayList<>();
@@ -123,7 +124,7 @@ public class Tiles extends AppWidgetProvider{
         if(i>=40){
             if(!fresh)return "—";
             switch(i){
-                case 40:return shortTime(d.getLong("sum",0));
+                case 40:if(screenValue!=null)return screenValue;return shortTime(d.getLong("sum",0));
                 case 44:return shortTime(d.getInt("limit",180)*60000L);
                 case 45:return shortTime(d.getLong("longest",0));
                 default:return ""+d.getInt(new String[]{"unlocks","visits","apps"}[i-41],0);
@@ -145,14 +146,22 @@ public class Tiles extends AppWidgetProvider{
     }
     float ratio(int i){
         if(i==0&&!raw(0).equals("—"))return Float.parseFloat(raw(0))/d.getInt("goal",10000);
-        if(i==40&&fresh)return d.getLong("sum",0)/(60000f*d.getInt("limit",180));
+        if(i==40&&fresh)return d.getLong(screenValue!=null?"display":"sum",0)/(60000f*d.getInt("limit",180));
         return -1;
     }
     float[] bars(int i){
         float[] a=new float[i==40?24:7];
-        if(i==40){if(fresh)for(int j=0;j<24;j++)a[j]=d.getLong("hour"+j,0);}
+        if(i==40){if(fresh)for(int j=0;j<24;j++)a[j]=d.getLong((screenValue!=null?"displayHour":"hour")+j,0);}
         else if(has(c,i)&&d.getLong("barsDay"+i,0)==midnight())for(int j=0;j<7;j++)a[j]=d.getFloat("bar"+i+"_"+j,0);
         return a;
+    }
+    String displayTime(){return fresh&&d.contains("display")?duration(d.getLong("display",0)):"—";}
+    void icon(int i,float x,float y,float size){
+        try{
+            android.graphics.drawable.Drawable icon=c.getPackageManager().getApplicationIcon(d.getString("pkg"+i,""));
+            icon.setBounds(Math.round(x),Math.round(y),Math.round(x+size),Math.round(y+size));
+            icon.draw(g);
+        }catch(Exception e){super.icon(i,x,y,size);}
     }
     int count(){return fresh?d.getInt("count",0):0;}
     String app(int i){return d.getString("a"+i,"");}
@@ -167,11 +176,12 @@ public class Tiles extends AppWidgetProvider{
         Forge theme=new Forge(ctx,mode==7?d.getInt("theme",0):mode);
         int mask=0xffffff | (Math.round(255*d.getInt("opacity",100)/100f)<<24);
         fg=theme.text;sub=theme.dim;track=theme.border;accent=theme.readable;alt=Forge.mix(theme.second,fg,.26f);fill=theme.surface&mask;
-        p.setShader(new LinearGradient(0,0,w,h,theme.sel&mask,theme.raised&mask,Shader.TileMode.CLAMP));
+        p.setShader(new LinearGradient(0,0,w,h,Forge.mix(theme.sel,theme.surface,.42f)&mask,theme.bg&mask,Shader.TileMode.CLAMP));
         float r=Math.min(20,h/3);g.drawRoundRect(0,0,w,h,r,r,p);p.setShader(null);
         int[] metrics=Boards.metrics(type,custom);
         long stamp=0;
         for(int i:metrics)stamp=Math.max(stamp,i>=40?(fresh?d.getLong("usageTime",0):0):(has(c,i)?d.getLong("t"+i,0):0));
+        if(type==115||type==120||type==114||type==5)screenValue=displayTime();
         paint(type,Boards.title(type,names),metrics,time(stamp));
     }
  }

@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 : "${BUNDLETOOL:?Set BUNDLETOOL to the bundletool JAR}"
 export PATH="${ANDROID_HOME:-}/build-tools/36.0.0:$PATH"
 bash build.sh
-dest=out/WidgetForge-2.2.1.aab
+dest=out/WidgetForge-2.3.aab
 rm -rf out/module
 mkdir -p out/module/{manifest,dex}
 aapt2 convert --output-format proto -o out/proto.apk out/base.apk

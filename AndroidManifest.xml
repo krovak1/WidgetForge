@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cz.krovak.widgetforge" android:versionCode="5" android:versionName="2.2.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cz.krovak.widgetforge" android:versionCode="6" android:versionName="2.3">
 <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
 <uses-permission android:name="android.permission.health.READ_STEPS"/>
 <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
@@ -52,6 +52,7 @@
 <receiver android:name=".Tiles$W12" android:label="Spánek za týden" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget12"/></receiver>
 <receiver android:name=".Tiles$W13" android:label="Tep za týden" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget13"/></receiver>
 <receiver android:name=".Tiles$W14" android:label="Nejpoužívanější aplikace" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget14"/></receiver>
+<receiver android:name=".Tiles$W20" android:label="Obrazovka a aplikace" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget20"/></receiver>
 <receiver android:name=".Tiles$W15" android:label="Čas u obrazovky" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget15"/></receiver>
 <receiver android:name=".Tiles$W16" android:label="Telefon po hodinách" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget16"/></receiver>
 <receiver android:name=".Tiles$W17" android:label="Kroky a telefon" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget17"/></receiver>

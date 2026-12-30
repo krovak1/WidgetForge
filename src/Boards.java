@@ -2,7 +2,7 @@ package cz.krovak.widgetforge;
 import java.util.*;
 
 final class Boards {
-    static final String[] titles={"Můj den","Pohyb","Srdce","Dech a kyslík","Spánek a klid","Trénink","Energie","Tělesné složení","Tlak a tep","Měření","Strava a pití","Kroky za týden","Spánek za týden","Tep za týden","Nejpoužívanější aplikace","Čas u obrazovky","Telefon po hodinách","Kroky a telefon","Denní přehled","Moje kombinace"};
+    static final String[] titles={"Můj den","Pohyb","Srdce","Dech a kyslík","Spánek a klid","Trénink","Energie","Tělesné složení","Tlak a tep","Měření","Strava a pití","Kroky za týden","Spánek za týden","Tep za týden","Nejpoužívanější aplikace","Čas u obrazovky","Telefon po hodinách","Kroky a telefon","Denní přehled","Moje kombinace","Obrazovka a aplikace"};
     static final int[][] sets={
         {0,1,2,3,6,8,7,25},
         {0,3,8,10,11,7},
@@ -23,10 +23,11 @@ final class Boards {
         {40,41,42,43},
         {0,40,3,41,8,42},
         {0,1,2,3,6,40,41,42},
-        {0,1,2,40,6,3,8,41}
+        {0,1,2,40,6,3,8,41},
+        {40,41,42,43}
     };
-    static final int[] widths={4,3,3,2,3,4,3,4,2,3,4,4,4,4,4,3,4,3,5,4};
-    static final int[] heights={2,2,2,1,2,2,2,2,1,2,2,2,2,2,3,2,2,2,4,2};
+    static final int[] widths={4,3,3,2,3,4,3,4,2,3,4,4,4,4,4,3,4,3,5,4,4};
+    static final int[] heights={2,2,2,1,2,2,2,2,1,2,2,2,2,2,3,2,2,2,4,2,3};
     static String title(int type,String[] names){return type>=100?titles[type-100]:names[type];}
     static int[] metrics(int type,String custom){
         if(type==119 && !custom.isEmpty()){

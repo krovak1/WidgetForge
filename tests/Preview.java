@@ -31,16 +31,16 @@ public class Preview extends Panel {
         BufferedImage image=new BufferedImage(w*2,h*2,BufferedImage.TYPE_INT_ARGB);
         g=image.createGraphics();g.scale(2,2);g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
         fg=0xf5f8ff;sub=0xb3bfd5;fill=0x161b21;track=0x364755;accent=0x53dbc5;alt=0x61bfff;
-        box(0,0,w,h,18,0x123a3a);
+        g.setPaint(new GradientPaint(0,0,new Color(0x173138),w,h,new Color(0x0d1014)));g.fillRoundRect(0,0,w,h,38,38);
         paint(100+i,Boards.titles[i],Boards.sets[i],"18:42");
         assert cells>=2||i==14;
         g.dispose();if(path!=null)ImageIO.write(image,"png",new File(path));
     }
     public static void main(String[] args)throws Exception{
-        for(int i=0;i<20;i++){
+        for(int i=0;i<21;i++){
             for(int w=2;w<=5;w++)for(int h=1;h<=4;h++)new Preview().draw(i,70*w-12,70*h-16,null);
             new Preview().draw(i,70*Boards.widths[i]-12,70*Boards.heights[i]-16,"res/drawable-nodpi/sample"+i+".png");
         }
-        System.out.println("320 layouts OK");
+        System.out.println("336 layouts OK");
     }
 }
