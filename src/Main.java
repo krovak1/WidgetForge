@@ -25,7 +25,7 @@ public class Main extends Activity{
  boolean valid=false;for(int a:Tiles.ids(this))if(id==a)valid=true;
  if(!valid&&!config)id=0;
  if(config)setResult(RESULT_CANCELED);
- type=id==0?4:Tiles.type(this,id);mix=d.getString("mix"+id,"");mode=Forge.widgetMode(d,id);tab=d.getInt("start",0);sort=d.getInt("sort",0);if(b!=null){mix=b.getString("mix",mix);tab=b.getInt("tab",tab);type=b.getInt("type",type);mode=b.getInt("mode",mode);day=b.getInt("day",6);}
+ type=id==0?4:Tiles.type(this,id);mix=d.getString("mix"+id,"");mode=Forge.widgetMode(d,id);tab=i.getIntExtra("widgetPage",d.getInt("start",0))==1?1:0;sort=d.getInt("sort",0);if(b!=null){mix=b.getString("mix",mix);tab=b.getInt("tab",tab);type=b.getInt("type",type);mode=b.getInt("mode",mode);day=b.getInt("day",6);}
  scroll=new ScrollView(this);scroll.setBackgroundColor(0xff0a111d);
  box=new LinearLayout(this);box.setOrientation(1);scroll.addView(box);
  android.view.View.OnApplyWindowInsetsListener insets=(v,in)->{android.graphics.Insets a=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(a.left,a.top,a.right,a.bottom);return in;};
@@ -65,7 +65,7 @@ public class Main extends Activity{
  void preview(int k,int height){
  int w=Math.max(130,(getResources().getConfiguration().screenWidthDp-36));
  if(previewSize==0){w=134;height=60;}else if(previewSize==2)height=262;else w=Math.min(w,240);
- Tiles.Card a=new Tiles.Card(this,k,w,height,mode,mix,360000);
+ Tiles.Card a=new Tiles.Card(this,k,w,height,mode,mix,360000,true);
  ImageView v=new ImageView(this);v.setImageBitmap(a.bitmap);v.setContentDescription(a.desc);add(v,dp(height));
  }
  void select(String title,String[] choices,android.content.DialogInterface.OnClickListener f){dialogBuilder().setTitle(title).setItems(choices,f).show();}
@@ -114,7 +114,7 @@ public class Main extends Activity{
  if(manager.isRequestPinAppWidgetSupported())button("＋   Přidat widget na plochu",true,()->{
     select("Přidat widget",Boards.titles,(a,n)->{if(!manager.requestPinAppWidget(new ComponentName(this,Tiles.providers[n]),null,null))notice("Přidej widget podržením plochy.");});
  });
- text("Podrž plochu a vyber Widgety → WidgetForge. Přidej více karet a měň jejich velikost. Klepnutím na widget změníš obsah i motiv.",14,muted);
+ text("Podrž plochu a vyber Widgety → WidgetForge. Přidej více karet a měň jejich velikost. Klepnutím otevřeš přehled. Pro úpravu widget podrž a klepni na ozubené kolečko.",14,muted);
  policy();}scroll.post(()->scroll.scrollTo(0,pos));
  }
  boolean backgroundAvailable(){try{getPackageManager().getPermissionInfo(permission(BG),0);return true;}catch(Exception ex){return false;}}

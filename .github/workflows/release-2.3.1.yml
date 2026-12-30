@@ -1,0 +1,20 @@
+name: WidgetForge 2.3.1
+on:
+  push:
+    branches: [main]
+    paths: ['apk/WidgetForge-2.3.1.apk']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Ověření a vydání podepsaného APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '5d58d772b1c44baf64dafbc8069521a24512113b627c5a2b75e139ef56c8487a  apk/WidgetForge-2.3.1.apk' | sha256sum -c -
+          gh release create v2.3.1 apk/WidgetForge-2.3.1.apk --target "$GITHUB_SHA" --title "WidgetForge 2.3.1" --notes "Pozadí widgetů vyplňuje celý rámeček. Zvětšili jsme text a ikony a zmenšili vnitřní okraje. Klepnutí otevře kartu Zdraví nebo Využití. Nastavení najdete po podržení widgetu pod ozubeným kolečkem. APK lze nainstalovat přes verzi 2.3."

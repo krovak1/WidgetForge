@@ -21,7 +21,7 @@ abstract class Panel {
 
     void paint(int type,String title,int[] ids,String stamp){
         int variant=type==5?14:type==4?0:type-100;
-        float pad=w<155?8:14;
+        float pad=w<155?6:10;
         float width=w-pad*2;
         boolean header=h>=97 && w>=120;
         boolean footer=h>=150 && w>=138;
@@ -54,7 +54,7 @@ abstract class Panel {
             float head=Math.min(75,end*.42f);
             boolean wide=w>=210;
             text(wide?"Čas u obrazovky":"Obrazovka",pad,head*.27f,width*.74f,Math.min(14,head*.3f),sub,false);
-            text(displayTime(),pad,head*.72f,width*(wide?.57f:1),Math.min(35,head*.55f),fg,true);
+            text(displayTime(),pad,head*.72f,width*(wide?.57f:1),Math.min(39,head*.59f),fg,true);
             if(wide){
                 float x=pad+width*.63f;
                 text(value(41)+" odemknutí",x,head*.27f,width*.37f,11,accent,false);
@@ -93,7 +93,7 @@ abstract class Panel {
             }
             float span=w-pad-start;
             text(label(ids[0]),start,top+bh*.23f,span,12,sub,false);
-            text(value(ids[0]),start,top+bh*.66f,span*.63f,Math.min(38,bh*.61f),fg,true);
+            text(value(ids[0]),start,top+bh*.66f,span*.63f,Math.min(42,bh*.65f),fg,true);
             text(note(ids[0]),start+span*.65f,top+bh*.65f,span*.35f,12,accent,false);
             top+=bh+1;
             box(pad,top,width,.7f,0,track);
@@ -135,7 +135,7 @@ abstract class Panel {
         boolean details=ch>=70;
         float fs=Math.min(13,Math.min(ch*.25f,Math.max(10,cw*.14f)));
         text(label(id),left,y+ch*(details?.22f:.285f),space,fs,sub,false);
-        text(value(id),left,y+ch*(details?.51f:.68f),space,Math.min(40,Math.min(ch*.39f,cw*.29f)),k==0?accent:fg,true);
+        text(value(id),left,y+ch*(details?.51f:.68f),space,Math.min(40,Math.min(ch*.43f,cw*.32f)),k==0?accent:fg,true);
         if(details)text(note(id),left,y+ch*.78f,space,Math.min(13,ch*.15f),sub,false);
         if(rate>=0&&!ring&&ch>=54){
             box(left,y+ch-6,space,2,1,track);
@@ -167,20 +167,20 @@ abstract class Panel {
     void list(float x,float y,float width,float height){
         int n=Math.min(count(),Math.max(1,(int)(height/29)));
         if(n==0){text(note(40),x,y+height/2,width,14,sub,true);return;}
-        float step=Math.min(51,height/n);
+        float step=Math.min(60,height/n);
         for(int i=0;i<n;i++){
-            float mid=y+step*(i+.5f),size=Math.min(30,step*.73f);
+            float mid=y+step*(i+.5f),size=Math.min(36,step*.78f);
             float offset=width>132?size+9:0;
             if(offset>0)icon(i,x,mid-size/2,size);
             float right=width*.72f;
             boolean bars=width>=210;
-            text(app(i),x+offset,mid,(bars?width*.50f:width*.61f)-offset-3,14,fg,false);
+            text(app(i),x+offset,mid,(bars?width*.50f:width*.61f)-offset-3,16,fg,false);
             if(bars){
                 float span=width*.18f;
                 box(x+width*.51f,mid-2,span,4,2,track);
                 box(x+width*.51f,mid-2,span*fraction(i),4,2,i==0?accent:alt);
             }else right=width*.63f;
-            text(durationAt(i),x+right,mid,width-right,13,fg,true);
+            text(durationAt(i),x+right,mid,width-right,15,fg,true);
         }
     }
 }

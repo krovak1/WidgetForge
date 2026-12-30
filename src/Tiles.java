@@ -75,11 +75,12 @@ public class Tiles extends AppWidgetProvider{
     for(SizeF s:sizes){
         if(map.size()>=16)break;
         int w=Math.max(80,(int)s.getWidth()),h=Math.max(38,(int)s.getHeight());
-        Card a=new Card(c,type,w,h,Forge.widgetMode(prefs(c),id),prefs(c).getString("mix"+id,""),Math.min(300000,650000/sizes.size()));
+        Card a=new Card(c,type,w,h,Forge.widgetMode(prefs(c),id),prefs(c).getString("mix"+id,""),Math.min(300000,650000/sizes.size()),false);
         RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.tile);
+        v.setImageViewBitmap(R.id.backdrop,a.backdrop);
         v.setImageViewBitmap(R.id.tile,a.bitmap);v.setContentDescription(R.id.tile,a.desc.toString());
         int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
-        v.setOnClickPendingIntent(R.id.tile,PendingIntent.getActivity(c,id,new Intent(c,Main.class).putExtra("edit",id),flags));
+        v.setOnClickPendingIntent(R.id.tile,PendingIntent.getActivity(c,id,new Intent(c,Main.class).putExtra("widgetPage",a.page).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),flags));
         v.setTextColor(R.id.refresh,a.fg);
         v.setViewVisibility(R.id.refresh,h>=150&&w>=138?0:8);
         v.setOnClickPendingIntent(R.id.refresh,PendingIntent.getBroadcast(c,id,new Intent(c,Tiles.class).setAction(RELOAD),flags));
@@ -97,7 +98,7 @@ public class Tiles extends AppWidgetProvider{
  static String[] usageNames={"Čas v aplikacích","Odemknutí","Otevření","Počet aplikací","Limit","Nejdelší úsek"};
  static String metricName(int i){return i>=40?usageNames[i-40]:names[i];}
  static final class Card extends Panel {
-    Canvas g;Bitmap bitmap;Paint p=new Paint(3);StringBuilder desc=new StringBuilder();SharedPreferences d;Context c;
+    Canvas g;Bitmap bitmap,backdrop;int page;Paint p=new Paint(3);StringBuilder desc=new StringBuilder();SharedPreferences d;Context c;
     boolean access,fresh;
     void box(float x,float y,float width,float height,float r,int color){
         p.setColor(color);g.drawRoundRect(x,y,x+width,y+height,r,r,p);
@@ -167,7 +168,7 @@ public class Tiles extends AppWidgetProvider{
     String app(int i){return d.getString("a"+i,"");}
     String durationAt(int i){return duration(d.getLong("m"+i,0));}
     float fraction(int i){return d.getLong("m"+i,0)/(float)Math.max(1,d.getLong("m0",0));}
-    Card(Context ctx,int type,int width,int height,int mode,String custom,int budget){
+    Card(Context ctx,int type,int width,int height,int mode,String custom,int budget,boolean preview){
         drawRefresh=false;
         w=width;h=height;c=ctx;d=prefs(c);access=usage(c);fresh=access&&!d.getBoolean("usageError",false)&&d.getLong("usageTime",0)>=midnight();
         float scale=Math.min(3f,(float)Math.sqrt((double)budget/w/h));
@@ -176,9 +177,18 @@ public class Tiles extends AppWidgetProvider{
         Forge theme=new Forge(ctx,mode==7?d.getInt("theme",0):mode);
         int mask=0xffffff | (Math.round(255*d.getInt("opacity",100)/100f)<<24);
         fg=theme.text;sub=theme.dim;track=theme.border;accent=theme.readable;alt=Forge.mix(theme.second,fg,.26f);fill=theme.surface&mask;
+        // Scale only the decorative layer to the host bounds. Preserve glyph proportions.
+        Canvas bg=g;
+        if(!preview){
+            float factor=Math.min(1f,128f/Math.max(w,h));
+            backdrop=Bitmap.createBitmap(Math.max(1,Math.round(w*factor)),Math.max(1,Math.round(h*factor)),Bitmap.Config.ARGB_8888);
+            bg=new Canvas(backdrop);
+            bg.scale((float)backdrop.getWidth()/w,(float)backdrop.getHeight()/h);
+        }
         p.setShader(new LinearGradient(0,0,w,h,Forge.mix(theme.sel,theme.surface,.42f)&mask,theme.bg&mask,Shader.TileMode.CLAMP));
-        float r=Math.min(20,h/3);g.drawRoundRect(0,0,w,h,r,r,p);p.setShader(null);
+        float r=Math.min(20,h/3);bg.drawRoundRect(0,0,w,h,r,r,p);p.setShader(null);
         int[] metrics=Boards.metrics(type,custom);
+        page=metrics[0]>=40?1:0;
         long stamp=0;
         for(int i:metrics)stamp=Math.max(stamp,i>=40?(fresh?d.getLong("usageTime",0):0):(has(c,i)?d.getLong("t"+i,0):0));
         if(type==115||type==120||type==114||type==5)screenValue=displayTime();
