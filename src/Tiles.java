@@ -63,7 +63,8 @@ public class Tiles extends AppWidgetProvider{
  static void update(Context c,int id){
     AppWidgetManager m=AppWidgetManager.getInstance(c);Bundle b=m.getAppWidgetOptions(id);
     ArrayList<SizeF> sizes=b.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES,SizeF.class);
-    if(sizes==null||sizes.isEmpty()){
+    boolean legacy=sizes==null||sizes.isEmpty();
+    if(legacy){
         sizes=new ArrayList<>();
         sizes.add(new SizeF(b.getInt("appWidgetMinWidth",190),b.getInt("appWidgetMaxHeight",110)));
         sizes.add(new SizeF(b.getInt("appWidgetMaxWidth",190),b.getInt("appWidgetMinHeight",110)));
@@ -78,11 +79,19 @@ public class Tiles extends AppWidgetProvider{
         v.setImageViewBitmap(R.id.tile,a.bitmap);v.setContentDescription(R.id.tile,a.desc.toString());
         int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
         v.setOnClickPendingIntent(R.id.tile,PendingIntent.getActivity(c,id,new Intent(c,Main.class).putExtra("edit",id),flags));
+        v.setTextColor(R.id.refresh,a.fg);
         v.setViewVisibility(R.id.refresh,h>=150&&w>=138?0:8);
         v.setOnClickPendingIntent(R.id.refresh,PendingIntent.getBroadcast(c,id,new Intent(c,Tiles.class).setAction(RELOAD),flags));
         map.put(s,v);
     }
-    if(!map.isEmpty())m.updateAppWidget(id,map.size()==1?map.values().iterator().next():new RemoteViews(map));
+    if(map.isEmpty())return;
+    RemoteViews result;
+    if(map.size()==1)result=map.values().iterator().next();
+    else if(legacy){
+        // Launchers without exact sizes provide portrait and landscape bounds.
+        result=new RemoteViews(map.get(sizes.get(1)),map.get(sizes.get(0)));
+    }else result=new RemoteViews(map);
+    m.updateAppWidget(id,result);
  }
  static String[] usageNames={"Čas v aplikacích","Odemknutí","Otevření","Počet aplikací","Limit","Nejdelší úsek"};
  static String metricName(int i){return i>=40?usageNames[i-40]:names[i];}
@@ -150,6 +159,7 @@ public class Tiles extends AppWidgetProvider{
     String durationAt(int i){return duration(d.getLong("m"+i,0));}
     float fraction(int i){return d.getLong("m"+i,0)/(float)Math.max(1,d.getLong("m0",0));}
     Card(Context ctx,int type,int width,int height,int mode,String custom,int budget){
+        drawRefresh=false;
         w=width;h=height;c=ctx;d=prefs(c);access=usage(c);fresh=access&&!d.getBoolean("usageError",false)&&d.getLong("usageTime",0)>=midnight();
         float scale=Math.min(3f,(float)Math.sqrt((double)budget/w/h));
         bitmap=Bitmap.createBitmap(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)),Bitmap.Config.ARGB_8888);

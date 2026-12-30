@@ -1,0 +1,20 @@
+name: WidgetForge 2.2.1
+on:
+  push:
+    branches: [main]
+    paths: ['apk/WidgetForge-2.2.1.apk']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Ověření a vydání podepsaného APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'c4203c87a997d287692ec0cdb46ffa37e2f981cc25303e489867a0f7006d382f  apk/WidgetForge-2.2.1.apk' | sha256sum -c -
+          gh release create v2.2.1 apk/WidgetForge-2.2.1.apk --target "$GITHUB_SHA" --title "WidgetForge 2.2.1" --notes "20 responzivních widgetů pro Android 14 a novější. Opravené zobrazení zachovává poměr stran textu, grafů a kruhů při změně velikosti i otočení telefonu. Aktualizaci lze nainstalovat přes předchozí verzi."

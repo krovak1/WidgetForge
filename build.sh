@@ -13,5 +13,5 @@ javac -encoding UTF-8 --release 8 -classpath "$jar" -d out/classes src/*.java ou
 d8 --min-api 34 --lib "$jar" --output out out/classes/cz/krovak/widgetforge/*.class
 zip -j out/base.apk out/classes.dex
 zipalign -f 4 out/base.apk out/aligned.apk
-apksigner sign --ks "$key" --ks-pass env:PASS --out out/WidgetForge-2.2.apk out/aligned.apk
-apksigner verify --verbose out/WidgetForge-2.2.apk
+apksigner sign --ks "$key" --ks-pass env:PASS --out out/WidgetForge-2.2.1.apk out/aligned.apk
+apksigner verify --verbose out/WidgetForge-2.2.1.apk

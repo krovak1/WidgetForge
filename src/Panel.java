@@ -4,6 +4,7 @@ package cz.krovak.widgetforge;
 abstract class Panel {
     int w,h,fg,sub,accent,alt,track,fill;
     int cells;
+    boolean drawRefresh=true;
     abstract void box(float x,float y,float width,float height,float r,int color);
     abstract void arc(float x,float y,float radius,float stroke,float start,float sweep,int color);
     abstract void text(String s,float x,float y,float width,float size,int color,boolean bold);
@@ -32,9 +33,11 @@ abstract class Panel {
         }
         if(footer){
             text(stamp,pad+3,h-14,width-32,11,sub,false);
+            if(drawRefresh){
             arc(w-pad-11,h-15,6,1.6f,-52,292,fg);
             box(w-pad-9,h-22,5,2,1,fg);
             box(w-pad-6,h-25,2,5,1,fg);
+            }
         }
         if(variant==14){
             list(pad,top,width,end-top);
