@@ -78,7 +78,7 @@ public class Tiles extends AppWidgetProvider{
         Card a=new Card(c,type,w,h,Forge.widgetMode(prefs(c),id),prefs(c).getString("mix"+id,""),Math.min(300000,650000/sizes.size()),false);
         RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.tile);
         v.setImageViewBitmap(R.id.backdrop,a.backdrop);
-        v.setImageViewBitmap(R.id.tile,a.bitmap);v.setContentDescription(R.id.tile,a.desc.toString());
+        a.attach(v);v.setContentDescription(R.id.tile,a.desc.toString());
         int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
         v.setOnClickPendingIntent(R.id.tile,PendingIntent.getActivity(c,id,new Intent(c,Main.class).putExtra("widgetPage",a.page).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),flags));
         v.setTextColor(R.id.refresh,a.fg);
@@ -99,6 +99,22 @@ public class Tiles extends AppWidgetProvider{
  static String metricName(int i){return i>=40?usageNames[i-40]:names[i];}
  static final class Card extends Panel {
     Canvas g;Bitmap bitmap,backdrop;int page;Paint p=new Paint(3);StringBuilder desc=new StringBuilder();SharedPreferences d;Context c;
+    // Each band receives part of the launcher's extra height without stretching glyphs.
+    void attach(RemoteViews host){
+        host.removeAllViews(R.id.tile);
+        int start=0;
+        cuts.add((float)h);
+        for(float edge:cuts){
+            int stop=Math.round(edge*bitmap.getHeight()/h);
+            if(stop<=start)continue;
+            RemoteViews item=new RemoteViews(c.getPackageName(),R.layout.widget_band);
+            Bitmap band=Bitmap.createBitmap(bitmap,0,start,bitmap.getWidth(),stop-start);
+            item.setImageViewBitmap(R.id.band,band);
+            item.setViewLayoutHeight(R.id.band,(stop-start)*(float)h/bitmap.getHeight(),android.util.TypedValue.COMPLEX_UNIT_DIP);
+            host.addView(R.id.tile,item);
+            start=stop;
+        }
+    }
     boolean access,fresh;
     void box(float x,float y,float width,float height,float r,int color){
         p.setColor(color);g.drawRoundRect(x,y,x+width,y+height,r,r,p);

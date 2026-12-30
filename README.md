@@ -1,8 +1,10 @@
-# WidgetForge 2.3.1
+# WidgetForge 2.4
 
-České widgety a přehledy pro Android 14 a novější. [Stáhnout podepsané APK](apk/WidgetForge-2.3.1.apk?raw=true)
+České widgety a přehledy pro Android 14 a novější. [Stáhnout podepsané APK](apk/WidgetForge-2.4.apk?raw=true)
 
 ## Widgety
+
+Verze 2.4 využívá prostor po řádcích. Na širších widgetech se aplikace rozdělí do dvou sloupců. Vedlejší zdravotní údaje s dostupným měřením mají přednost. Vlastní sestava zachovává zvolené pořadí.
 
 **Obrazovka a aplikace** spojuje odhad dnešního času u odemčené obrazovky s časy jednotlivých aplikací. Ve větším rozměru ukazuje také počet odemknutí a hodinový graf. Celkový čas zahrnuje i plochu a systémové rozhraní.
 
@@ -40,7 +42,7 @@ Zvol den v grafu. Přehled ukazuje odhad času v aplikacích, počty otevření 
 
 Kroky a vzdálenost se sčítají od půlnoci. Tep a SpO₂ ukazují poslední dostupné měření za sedm dní. Časy aplikací jsou odhady podle událostí v popředí. Android může plánovanou obnovu po 15 minutách odložit.
 
-Huawei Health lze propojit přes samostatnou službu Health Sync a Health Connect. Přímé napojení na Huawei Health Kit není součástí verze 2.3.1.
+Huawei Health lze propojit přes samostatnou službu Health Sync a Health Connect. Přímé napojení na Huawei Health Kit není součástí verze 2.4.
 
 WidgetForge ukládá přehled lokálně a nemá oprávnění k internetu. Na ploše mohou údaje vidět další lidé.
 
@@ -57,7 +59,7 @@ bash build.sh
 unset PASS
 ```
 
-Výsledkem je out/WidgetForge-2.3.1.apk. APK s jiným klíčem nelze instalovat jako aktualizaci původní verze.
+Výsledkem je out/WidgetForge-2.4.apk. APK s jiným klíčem nelze instalovat jako aktualizaci původní verze.
 
 Pro Android App Bundle nastav navíc BUNDLETOOL na cestu k souboru bundletool-all-1.18.2.jar a místo build.sh spusť bundle.sh s nastaveným heslem PASS. Alias klíče je widget, případně ho lze změnit přes ALIAS.
 

@@ -1,0 +1,20 @@
+name: WidgetForge 2.4
+on:
+  push:
+    branches: [main]
+    paths: ['apk/WidgetForge-2.4.apk']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Ověření a vydání podepsaného APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '67d3c8dfc527568cb1a45d1c894593ffc740afcacb16921f393246aa0b7c8baa  apk/WidgetForge-2.4.apk' | sha256sum -c -
+          gh release create v2.4 apk/WidgetForge-2.4.apk --target "$GITHUB_SHA" --title "WidgetForge 2.4" --notes "Všech 21 widgetů lépe využívá dostupnou plochu. Široký přehled času u obrazovky zobrazuje aplikace ve dvou sloupcích. Zdravotní widgety přizpůsobují počet údajů velikosti. APK lze nainstalovat přes verzi 2.3.1."

@@ -3,7 +3,20 @@ package cz.krovak.widgetforge;
 /** Shared renderer for launcher and the static, synthetic picker previews. Coordinates in dp. */
 abstract class Panel {
     int w,h,fg,sub,accent,alt,track,fill;
-    int cells;
+    int cells,appRows;
+    final java.util.TreeSet<Float> cuts=new java.util.TreeSet<>();
+    void split(float y){if(y>=12&&y<=h-12)cuts.add(y);}
+    // Keep the main reading and user-defined sequence stable. Promote available secondary readings.
+    int[] prioritize(int[] source,int variant){
+        if(variant==19||source.length<3)return source;
+        int[] out=source.clone();
+        int at=1;
+        for(int pass=0;pass<2;pass++)for(int j=1;j<source.length;j++){
+            boolean missing="—".equals(value(source[j]));
+            if(missing==(pass==1))out[at++]=source[j];
+        }
+        return out;
+    }
     String screenValue;
     boolean drawRefresh=true;
     abstract void box(float x,float y,float width,float height,float r,int color);
@@ -21,18 +34,22 @@ abstract class Panel {
 
     void paint(int type,String title,int[] ids,String stamp){
         int variant=type==5?14:type==4?0:type-100;
-        float pad=w<155?6:10;
+        float pad=w<155?6:9;
         float width=w-pad*2;
-        boolean header=h>=97 && w>=120;
+        boolean header=h>=120 && w>=120;
         boolean footer=h>=150 && w>=138;
-        float top=header?33:4,end=h-(footer?28:4);
+        float top=header?24:3,end=h-(footer?22:3);
         boolean combined=variant==20||variant==14;
         if(header&&!combined){
-            text(title,pad,18,width-(w>200?62:0),16,fg,true);
-            if(w>200&&!footer)text(stamp,w-pad-44,18,44,11,sub,false);
+            text(title,pad,14,width-(w>200?62:0),14,fg,true);
+            split(top);
+            if(w>200&&!footer)text(stamp,w-pad-44,14,44,11,sub,false);
         }
         if(footer){
-            text(stamp,pad+3,h-14,width-32,11,sub,false);
+            split(end);
+            String summary=stamp;
+            if(combined&&count()>0&&width>=222)summary+="   •   "+value(43)+" aplikací   •   "+value(42)+" otevření";
+            text(summary,pad+3,h-12,width-38,11,sub,false);
             if(drawRefresh){
             arc(w-pad-11,h-15,6,1.6f,-52,292,fg);
             box(w-pad-9,h-22,5,2,1,fg);
@@ -41,7 +58,7 @@ abstract class Panel {
         }
         if(combined){
             cells=2;
-            if(h<85){
+            if(h<66){
                 float half=width*.47f;
                 text("Obrazovka",pad,h*.28f,half,11,sub,false);
                 text(displayTime(),pad,h*.66f,half,18,fg,true);
@@ -51,10 +68,10 @@ abstract class Panel {
                 text(count()>0?durationAt(0):"—",left,h*.66f,width*.45f,16,accent,true);
                 return;
             }
-            float head=Math.min(75,end*.42f);
+            float head=Math.min(48,end*.38f);
             boolean wide=w>=210;
             text(wide?"Čas u obrazovky":"Obrazovka",pad,head*.27f,width*.74f,Math.min(14,head*.3f),sub,false);
-            text(displayTime(),pad,head*.72f,width*(wide?.57f:1),Math.min(39,head*.59f),fg,true);
+            text(displayTime(),pad,head*.72f,width*(wide?.57f:1),Math.min(29,head*.55f),fg,true);
             if(wide){
                 float x=pad+width*.63f;
                 text(value(41)+" odemknutí",x,head*.27f,width*.37f,11,accent,false);
@@ -67,43 +84,33 @@ abstract class Panel {
                 }
             }
             box(pad,head+3,width,.7f,0,track);
-            list(pad,head+6,width,end-head-6);
+            split(head+4);
+            list(pad,head+4,width,end-head-4);
             return;
         }
+        ids=prioritize(ids,variant);
         boolean trend=variant>=11&&variant<=13||variant==16;
-        if(trend && end-top>=76){
-            float bh=Math.min(105,(end-top)*.48f);
+        if(trend && end-top>=72){
+            float bh=Math.min(95,Math.max(33,(end-top)*.4f));
+            split(end-bh);
             graph(bars(ids[0]),pad,end-bh,width,bh);
             end-=bh+3;
         }
-        if(variant==18 && end-top>=138){
-            float bh=(end-top)*.43f;
+        if(variant==18 && end-top>=101){
+            float bh=(end-top)*.45f;
+            split(end-bh);
             list(pad,end-bh,width,bh);
             end-=bh+4;
         }
-        if(!trend&&variant!=18&&ids.length>=3&&width>=175&&end-top>=85){
-            float bh=Math.min(92,(end-top)*.48f);
-            float start=pad;
-            float rate=ratio(ids[0]);
-            if(rate>=0&&bh>44){
-                float r=bh*.34f;
-                arc(pad+r+3,top+bh/2,r,4,-90,360,track);
-                arc(pad+r+3,top+bh/2,r,4,-90,360*Math.min(1,rate),accent);
-                start+=2*r+15;
-            }
-            float span=w-pad-start;
-            text(label(ids[0]),start,top+bh*.23f,span,12,sub,false);
-            text(value(ids[0]),start,top+bh*.66f,span*.63f,Math.min(42,bh*.65f),fg,true);
-            text(note(ids[0]),start+span*.65f,top+bh*.65f,span*.35f,12,accent,false);
-            top+=bh+1;
-            box(pad,top,width,.7f,0,track);
-            ids=java.util.Arrays.copyOfRange(ids,1,ids.length);
-        }
         float room=end-top;
-        int cols=Math.max(2,Math.min(4,(int)(width/82)));
-        int rows=Math.max(1,(int)(room/46));
-        if(room<82 && width>=190 && width<260)cols=3;
-        if(room>=83&&room<92)rows=2;
+        int cols=Math.max(2,Math.min(5,(int)(width/65)));
+        int rows=Math.max(1,(int)(room/36));
+        if(cols==2&&width>=172&&room<72)cols=3;
+        // A wide, shallow widget can show two ranks of readings without a title row.
+        if(ids.length<=rows*cols&&rows>1){
+            int minCols=(ids.length+rows-1)/rows;
+            cols=Math.min(cols,Math.max(minCols,Math.min(cols,(ids.length+1)/2)));
+        }
         int n=Math.min(ids.length,cols*rows);
         cols=Math.min(cols,n);
         if(n==4&&cols==3&&rows>=2)cols=2;
@@ -112,6 +119,7 @@ abstract class Panel {
         cells=n;
         for(int k=0;k<n;k++){
             int row=k/cols,col=k%cols;
+            if(row>0&&col==0)split(top+row*ch);
             int local=Math.min(cols,n-row*cols);
             float cw=width/local;
             cell(ids[k],pad+col*cw,top+row*ch,cw,ch,k);
@@ -119,7 +127,7 @@ abstract class Panel {
     }
     void cell(int id,float x,float y,float cw,float ch,int k){
         int tint=k%2==0?accent:alt;
-        float a=cw<72?2:6;
+        float a=cw<72?2:4;
         float left=x+a,space=cw-2*a;
         if(x>w*.2f)box(x,y+ch*.17f,.7f,ch*.66f,.4f,track);
         float rate=ratio(id);
@@ -132,12 +140,12 @@ abstract class Panel {
             text(Math.round(rate*100)+"%",cx-r+4,cy,2*r-6,11,fg,true);
             space-=2*r+12;
         }
-        boolean details=ch>=70;
+        boolean details=ch>=59;
         float fs=Math.min(13,Math.min(ch*.25f,Math.max(10,cw*.14f)));
         text(label(id),left,y+ch*(details?.22f:.285f),space,fs,sub,false);
-        text(value(id),left,y+ch*(details?.51f:.68f),space,Math.min(40,Math.min(ch*.43f,cw*.32f)),k==0?accent:fg,true);
+        text(value(id),left,y+ch*(details?.51f:.68f),space,Math.min(35,Math.min(ch*(details?.35f:.41f),cw*.31f)),k==0?accent:fg,true);
         if(details)text(note(id),left,y+ch*.78f,space,Math.min(13,ch*.15f),sub,false);
-        if(rate>=0&&!ring&&ch>=54){
+        if(rate>=0&&!ring&&ch>=50){
             box(left,y+ch-6,space,2,1,track);
             box(left,y+ch-6,space*Math.min(1,rate),2,1,tint);
         }
@@ -165,22 +173,31 @@ abstract class Panel {
         text(s.isEmpty()?"·":s.substring(0,1),x+size*.29f,y+size*.5f,size*.65f,size*.55f,0xffffffff,true);
     }
     void list(float x,float y,float width,float height){
-        int n=Math.min(count(),Math.max(1,(int)(height/29)));
+        int capacity=Math.max(1,(int)(height/24));
+        int columns=width>=328 && count()>capacity?2:1;
+        int n=Math.min(count(),capacity*columns);
+        appRows=n;
         if(n==0){text(note(40),x,y+height/2,width,14,sub,true);return;}
-        float step=Math.min(60,height/n);
+        int rows=(n+columns-1)/columns;
+        float step=height/rows;
+        float colWidth=(width-(columns-1)*14)/columns;
         for(int i=0;i<n;i++){
-            float mid=y+step*(i+.5f),size=Math.min(36,step*.78f);
-            float offset=width>132?size+9:0;
-            if(offset>0)icon(i,x,mid-size/2,size);
-            float right=width*.72f;
-            boolean bars=width>=210;
-            text(app(i),x+offset,mid,(bars?width*.50f:width*.61f)-offset-3,16,fg,false);
+            int row=i%rows;
+            if(row>0)split(y+step*row);
+            float left=x+(i/rows)*(colWidth+14);
+            float mid=y+step*(row+.5f),size=Math.min(31,step*.76f);
+            float offset=colWidth>132?size+6:0;
+            if(offset>0)icon(i,left,mid-size/2,size);
+            float right=colWidth-Math.min(69,colWidth*.37f);
+            boolean bars=colWidth>=210;
+            float reserve=bars?colWidth*.24f:0;
+            text(app(i),left+offset,mid,right-reserve-offset-4,Math.min(16,step*.56f),fg,false);
             if(bars){
-                float span=width*.18f;
-                box(x+width*.51f,mid-2,span,4,2,track);
-                box(x+width*.51f,mid-2,span*fraction(i),4,2,i==0?accent:alt);
-            }else right=width*.63f;
-            text(durationAt(i),x+right,mid,width-right,15,fg,true);
+                float span=reserve-12;
+                box(left+right-reserve,mid-2,span,4,2,track);
+                box(left+right-reserve,mid-2,span*fraction(i),4,2,i==0?accent:alt);
+            }
+            text(durationAt(i),left+right,mid,colWidth-right,Math.min(14,step*.54f),fg,true);
         }
     }
 }

@@ -22,10 +22,10 @@ public class Preview extends Panel {
     String note(int i){return i==0?"Cíl 10 000":"Dnes";}
     float ratio(int i){return i==0||i==40?.75f:-1;}
     float[] bars(int i){return i==40?new float[]{1,0,0,0,0,0,2,8,7,5,7,3,7,4,3,10,8,6,9,2,0,0,0,0}:new float[]{5,6,3,8,6,9,7};}
-    int count(){return 5;}
-    String app(int i){return new String[]{"AudioForge","NewsForge","Mapy","Fotky","Kalendář"}[i];}
-    String durationAt(int i){return (55-i*12)+" min";}
-    float fraction(int i){return 1-i*.2f;}
+    int count(){return 12;}
+    String app(int i){return new String[]{"AudioForge","NewsForge","Mapy","Fotky","Kalendář","Pošta","Zprávy","Galerie","Hodiny","Telefon","Kontakty","Počasí"}[i];}
+    String durationAt(int i){return (24-i*2)+" min";}
+    float fraction(int i){return 1-i/12f;}
     void draw(int i,int width,int height,String path)throws Exception{
         w=width;h=height;
         BufferedImage image=new BufferedImage(w*2,h*2,BufferedImage.TYPE_INT_ARGB);
@@ -41,6 +41,18 @@ public class Preview extends Panel {
             for(int w=2;w<=5;w++)for(int h=1;h<=4;h++)new Preview().draw(i,70*w-12,70*h-16,null);
             new Preview().draw(i,70*Boards.widths[i]-12,70*Boards.heights[i]-16,"res/drawable-nodpi/sample"+i+".png");
         }
-        System.out.println("336 layouts OK");
+        Preview day=new Preview(), phone=new Preview();
+        day.draw(0,196,89,"out/health.png");
+        phone.draw(20,410,185,"out/phone.png");
+        assert day.cells>=4 && phone.appRows>=8;
+        System.out.println("336 layouts OK, health="+day.cells+", phone="+phone.appRows);
+        for(int i=0;i<21;i++)for(int h=38;h<=310;h+=11){
+            Preview v=new Preview();
+            v.draw(i,196,h,null);
+            float last=0;
+            for(float cut:v.cuts){assert cut-last>=10;last=cut;}
+            assert v.h-last>=10;
+        }
+        System.out.println("525 resize checks OK");
     }
 }
